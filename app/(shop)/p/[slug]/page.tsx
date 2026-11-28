@@ -7,6 +7,7 @@ import { EnquiryForm } from "@/components/enquiry-form";
 import { EventBeacon } from "@/components/event-beacon";
 import { JsonLd } from "@/components/json-ld";
 import { ShareButton } from "@/components/share-button";
+import { EnquireCtaBar } from "@/components/shop/enquire-cta-bar";
 import { PieceCard } from "@/components/shop/piece-card";
 import { PieceSaveButton } from "@/components/shop/piece-save-button";
 import { PieceViewer } from "@/components/shop/piece-viewer";
@@ -308,13 +309,7 @@ async function ProductBody({
         </section>
       ) : null}
 
-      {!sold ? (
-        <div className="safe-bottom fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-line bg-wall/95 p-3 backdrop-blur md:hidden has-[:target]:hidden">
-          <a className="btn btn-primary flex-1 text-center" href="#enquire">
-            Ask about piece
-          </a>
-        </div>
-      ) : null}
+      {!sold ? <EnquireCtaBar /> : null}
     </main>
   );
 }

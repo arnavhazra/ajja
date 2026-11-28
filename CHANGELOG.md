@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-28
+
+- The desk moved: it is served directly at `/desk` and there is no secret `ADMIN_PATH` any more. Inner desk pages answer the public 404 until signed in; the sign-in door itself lives at `/desk`. The printed cheat sheet is `/desk` plus `/desk/help/print`. Earlier notes below about `ADMIN_PATH` describe the old arrangement.
+
 ## 2026-11-02
 
 - Chose Neon Postgres, connected through the Vercel Marketplace, instead of Supabase. The free Supabase plan already had two active projects, and the shop should not share one of them.

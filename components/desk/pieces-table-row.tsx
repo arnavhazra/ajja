@@ -31,12 +31,14 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
   return (
     <div className="desk-trow" role="row">
       <div className="desk-cell-check flex min-h-11 items-center" role="cell">
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={() => toggle(row.id)}
-          aria-label={`Select ${row.displayTitle}`}
-        />
+        <label className="flex size-11 cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => toggle(row.id)}
+            aria-label={`Select ${row.displayTitle}`}
+          />
+        </label>
       </div>
       <Link className="desk-thumb desk-cell-thumb" href={`${deskPath}/pieces/${row.id}`} tabIndex={-1} aria-hidden="true" role="cell">
         {row.imageUrl ? <Image src={row.imageUrl} alt="" width={128} height={128} sizes="52px" /> : <span>No photo</span>}
@@ -55,7 +57,7 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
             }}
           />
           <Link
-            className="text-sm text-tar-soft underline hover:text-tar"
+            className="inline-flex min-h-11 items-center text-sm text-tar-soft underline hover:text-tar"
             href={`${deskPath}/pieces/${row.id}`}
             aria-label={`Edit ${row.displayTitle}`}
           >
@@ -71,7 +73,12 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
             </span>
           ) : null}
           {row.status === "published" ? (
-            <a href={`/p/${row.slug}`} target="_blank" rel="noreferrer" className="text-xs text-tar-soft hover:text-tar underline">
+            <a
+              href={`/p/${row.slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center text-xs text-tar-soft underline hover:text-tar"
+            >
               view live ↗
             </a>
           ) : null}

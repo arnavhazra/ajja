@@ -76,7 +76,9 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
           return (
             <article key={row.id} className="grid gap-2 border-b border-line pb-4">
               <h2 className="flex items-center gap-2 text-2xl">
-                <input type="checkbox" name="id" value={row.id} form="bulk-mark" aria-label={`Tick ${row.name}`} />
+                <label className="-ml-2 flex size-11 cursor-pointer items-center justify-center">
+                  <input type="checkbox" name="id" value={row.id} form="bulk-mark" aria-label={`Tick ${row.name}`} />
+                </label>
                 {row.name}
                 {row.stale ? (
                   <span className="desk-pill ml-2" data-tone="warn">waiting 3+ days</span>

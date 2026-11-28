@@ -69,7 +69,7 @@ test("home, redirects, category routes, and a missing page", async ({ page }) =>
   await page.goto("/");
   await expect(page.locator("#index-title").first()).toBeVisible();
   // The index opens on category links — no hero scroll — and All pieces is one of them.
-  await expect(page.locator('.idx a[href="/category/all"]')).toBeVisible();
+  await expect(page.locator('.idx a[href="/category/all"]').first()).toBeVisible();
   for (const old of ["/shop", "/studio", "/about", "/visit", "/sold", "/saved", "/search"]) {
     await page.goto(old);
     await expect(page).toHaveURL(/\/$/);
@@ -107,8 +107,8 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await page.getByRole("button", { name: "Put on the site" }).click();
   await expect(page.getByRole("status")).toContainText("Put on the site");
 
-  await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("link", { name: "Home page wording & contact" }).click();
+  await page.getByRole("link", { name: "More", exact: true }).click();
+  await page.getByRole("link", { name: "Home page" }).click();
   await page.getByLabel("WhatsApp number").fill("15555550100");
   await page.getByRole("button", { name: "Save home page" }).click();
   await expect(page.getByRole("status")).toBeVisible();
@@ -190,9 +190,6 @@ test("pages stay accessible", async ({ page }) => {
   for (const [link, route, heading] of [
     ["My pieces", "/pieces", "Pieces"],
     ["Messages", "/messages", "Messages"],
-    ["Groups", "/groups", "Groups"],
-    ["Numbers", "/insights", "Numbers"],
-    ["Files", "/files", "Files"],
   ] as const) {
     await page.getByRole("link", { name: link }).first().click();
     await expect(page).toHaveURL(new RegExp(`${route}$`));
@@ -200,12 +197,17 @@ test("pages stay accessible", async ({ page }) => {
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations, link).toEqual([]);
   }
+  // Groups, Numbers, Files and the rest live under the More hub, not the primary nav.
+  // Hub link names are substring-matched because each carries an explanatory note.
   for (const [hubLink, route, h1] of [
-    ["Home page wording & contact", "/home", "Home page"],
-    ["Account & password", "/account", "Account"],
+    ["Groups", "/groups", "Groups"],
+    ["Numbers", "/insights", "Numbers"],
+    ["Files", "/files", "Files"],
+    ["Home page", "/home", "Home page"],
+    ["Account", "/account", "Account"],
   ] as const) {
-    await page.getByRole("link", { name: "Settings", exact: true }).click();
-    await page.getByRole("link", { name: hubLink, exact: true }).click();
+    await page.getByRole("link", { name: "More", exact: true }).click();
+    await page.getByRole("link", { name: hubLink }).click();
     await expect(page).toHaveURL(new RegExp(`${route}$`));
     await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
