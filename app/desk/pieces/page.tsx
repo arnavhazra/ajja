@@ -36,7 +36,7 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
   const trash = one(params.trash) === "1";
   const need = one(params.need);
   const [{ rows, page, hasMore }, groups, globalNeeds] = await Promise.all([
-    loadDeskPieces({ q: one(params.q), status: one(params.status), trash, page: Math.max(0, Number(one(params.page)) || 0) }),
+    loadDeskPieces({ q: one(params.q), status: one(params.status), trash, page: Math.max(0, Number(one(params.page)) || 0), need }),
     getDb().select().from(categories).orderBy(asc(categories.sortOrder)),
     loadNeedCounts(),
   ]);

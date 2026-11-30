@@ -22,12 +22,19 @@ export async function requireDesk() {
   return session;
 }
 
-export async function loadDeskPieces(input: { q?: string; status?: string; trash?: boolean; page?: number }) {
+export async function loadDeskPieces(input: { q?: string; status?: string; trash?: boolean; page?: number; need?: string }) {
   const filters = [input.trash ? sql`${products.deletedAt} is not null` : isNull(products.deletedAt)];
   if (input.status) filters.push(eq(products.status, input.status));
   if (input.q) {
     const like = `%${input.q.replace(/[%_]/g, "")}%`;
     filters.push(sql`(${products.title} ilike ${like} or coalesce(${products.sku}, '') ilike ${like})`);
+  }
+  if (!input.trash) {
+    if (input.need === "photo") filters.push(sql`not exists (select 1 from product_images i where i.product_id = products.id)`);
+    if (input.need === "title") filters.push(sql`trim(${products.title}) = ''`);
+    if (input.need === "group") filters.push(isNull(products.categoryId));
+    if (input.need === "size") filters.push(sql`coalesce(${products.attributes}->>'size', '') = ''`);
+    if (input.need === "price") filters.push(isNull(products.priceMinor));
   }
   const db = getDb();
   const page = Math.max(0, input.page ?? 0);
