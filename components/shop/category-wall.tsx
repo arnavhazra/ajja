@@ -42,7 +42,7 @@ export function CategoryWall({ pieces }: { pieces: PublicProduct[] }) {
     [pieces],
   );
   const sizeOptions = useMemo(
-    () => Array.from(new Set(pieces.map((piece) => sizeBand(piece.attributes.dimensions ?? piece.attributes.size ?? "")).filter((value): value is string => Boolean(value)))).sort(),
+    () => Array.from(new Set(pieces.map((piece) => sizeBand(piece.attributes.size ?? piece.attributes.dimensions ?? "")).filter((value): value is string => Boolean(value)))).sort(),
     [pieces],
   );
 
@@ -50,7 +50,7 @@ export function CategoryWall({ pieces }: { pieces: PublicProduct[] }) {
     const term = query.trim().toLowerCase();
     return orderWallPieces(pieces, filter, sort).filter((piece) => {
       if (medium !== "all" && piece.attributes.medium?.trim() !== medium) return false;
-      const band = sizeBand(piece.attributes.dimensions ?? piece.attributes.size ?? "");
+      const band = sizeBand(piece.attributes.size ?? piece.attributes.dimensions ?? "");
       if (size !== "all" && band !== size) return false;
       if (!matchesPriceBand(piece.priceMinor, priceBand)) return false;
       if (!term) return true;

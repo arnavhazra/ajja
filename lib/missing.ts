@@ -7,7 +7,7 @@ export function missingFields(
   if (piece.priceMinor == null) missing.push("Price");
   if (!piece.categoryId) missing.push("Group");
   const attributes = piece.attributes ?? {};
-  if (!(attributes.dimensions ?? attributes.size ?? "").trim()) missing.push("Size");
+  if (!(attributes.size ?? attributes.dimensions ?? "").trim()) missing.push("Size");
   if (!(attributes.medium ?? "").trim()) missing.push("Medium");
   if (!images.length) missing.push("Photo");
   if (images.some((image) => !image.alt.trim())) missing.push("Photo description");

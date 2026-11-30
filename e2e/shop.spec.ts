@@ -99,7 +99,7 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   await page.getByRole("link", { name: "My pieces", exact: true }).click();
-  await page.getByRole("link", { name: title }).click();
+  await page.getByRole("link", { name: `Open full editor for ${title}` }).click();
   await expect(page.getByRole("heading", { name: "Edit this piece" })).toBeVisible();
   await page.getByLabel("Price in US dollars").fill("40");
   await page.getByRole("button", { name: "Save piece" }).click();
@@ -141,7 +141,7 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await expect(note).toContainText("Answered");
 
   await page.goto("/desk/pieces");
-  await page.getByRole("link", { name: `Edit ${title}`, exact: true }).click();
+  await page.getByRole("link", { name: `Open full editor for ${title}` }).click();
   await expect(page.getByRole("heading", { name: "Edit this piece" })).toBeVisible();
   await page.getByRole("button", { name: "Hide" }).click();
   await page.getByRole("button", { name: "Hide it" }).click();
