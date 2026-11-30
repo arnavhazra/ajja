@@ -49,18 +49,22 @@ async function Home({ searchParams }: { searchParams: Promise<Record<string, str
             </>
           ) : (
             <>
-              <PasswordForm />
+              <PasswordForm defaultEmail={one(params.email) ?? ""} />
               {emailCodeReady ? (
                 <p className="mt-5">
                   <Link className="ink-link text-sm text-tar-soft" href="?code=1">
                     Forgot password? Email me a sign-in code
                   </Link>
                 </p>
-              ) : null}
+              ) : (
+                <p className="mt-5 text-sm text-tar-soft">
+                  Password recovery by email is not set up yet. The person who set up the site can finish it without changing anything you saved.
+                </p>
+              )}
               {staffReady ? (
                 <p className="mt-10">
                   <Link className="ink-link text-xs text-tar-soft" href="?staff=1">
-                    Staff sign-in
+                    Technician sign-in
                   </Link>
                 </p>
               ) : null}
@@ -102,14 +106,14 @@ async function Home({ searchParams }: { searchParams: Promise<Record<string, str
   );
 }
 
-function PasswordForm() {
+function PasswordForm({ defaultEmail = "" }: { defaultEmail?: string }) {
   return (
     <form action={completePasswordSignIn} className="grid gap-4">
       <p className="display text-5xl">{brand.name}</p>
       <h1 className="text-2xl font-[600]">Sign in to the desk</h1>
       <label className="grid gap-1.5">
         <span className="field-label">Email</span>
-        <input className="field" name="email" type="email" autoComplete="username" required />
+        <input className="field" name="email" type="email" autoComplete="username" defaultValue={defaultEmail} required />
       </label>
       <PasswordField />
       <button className="btn btn-primary" type="submit">
@@ -153,7 +157,7 @@ function OwnerForm({ defaultEmail = "" }: { defaultEmail?: string }) {
 function StaffForm() {
   return (
     <form action={completeStaffSignIn} className="grid gap-3">
-      <h1 className="text-4xl">Staff sign in</h1>
+      <h1 className="text-4xl">Technician sign in</h1>
       <label className="grid gap-1">
         Email
         <input className="field" name="email" type="email" autoComplete="username" required />

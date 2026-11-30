@@ -10,7 +10,9 @@ import { dayHash } from "./day-hash";
 import { getSettings } from "./public-data";
 import { clientIp } from "./request-ip";
 
-export async function sendEnquiry(_state: { ok: boolean; message: string }, formData: FormData) {
+export type EnquiryState = { ok: boolean; message: string; errors?: Record<string, string> };
+
+export async function sendEnquiry(_state: EnquiryState, formData: FormData): Promise<EnquiryState> {
   const quantity = String(formData.get("quantity") ?? "").trim();
   const parsed = enquirySchema.safeParse({
     name: formData.get("name"),
@@ -24,7 +26,12 @@ export async function sendEnquiry(_state: { ok: boolean; message: string }, form
     company: String(formData.get("company") ?? ""),
   });
   if (!parsed.success) {
-    return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the form and try again." };
+    const errors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path[0] ?? "form");
+      if (!errors[key]) errors[key] = issue.message;
+    }
+    return { ok: false, message: "Check the marked fields and try again.", errors };
   }
   if (parsed.data.company) return { ok: true, message: "Message saved. The studio will read it." };
   const headerList = await headers();

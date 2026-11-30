@@ -55,6 +55,9 @@ jobs:
       - name: Unit Tests
         run: pnpm test
 
+      - name: Production dependency audit
+        run: pnpm audit --prod
+
       - name: Wait for the Neon proxy
         run: |
           for i in $(seq 1 60); do

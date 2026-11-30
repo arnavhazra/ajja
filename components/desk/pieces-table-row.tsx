@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { ConfirmSubmit } from "@/components/desk/confirm-submit";
 import { deskPath } from "@/lib/desk-path";
 import { draftPiece, duplicatePiece, hidePiece, publishPiece, restorePiece, sellPiece, trashPiece } from "@/lib/desk-actions/pieces-status";
 import { moveFeatured, toggleFeatured } from "@/lib/desk-actions/quick-edits";
@@ -161,23 +162,23 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
                 <form action={sellPiece}>
                   <input type="hidden" name="id" value={row.id} />
                   <input type="hidden" name="back" value="/pieces" />
-                  <button className="btn btn-quiet min-h-11 px-3 text-xs" type="submit">
+                  <ConfirmSubmit className="btn btn-quiet min-h-11 px-3 text-xs" message="This piece will be marked sold. Visitors can still see it, but they will know it is no longer available." confirmLabel="Mark sold">
                     Mark as sold
-                  </button>
+                  </ConfirmSubmit>
                 </form>
                 <form action={hidePiece}>
                   <input type="hidden" name="id" value={row.id} />
                   <input type="hidden" name="back" value="/pieces" />
-                  <button className="btn btn-quiet min-h-11 px-3 text-xs" type="submit">
+                  <ConfirmSubmit className="btn btn-quiet min-h-11 px-3 text-xs" message="This piece will come off the public site. You can put it back later." confirmLabel="Hide it">
                     Hide
-                  </button>
+                  </ConfirmSubmit>
                 </form>
                 <form action={publishPiece}>
                   <input type="hidden" name="id" value={row.id} />
                   <input type="hidden" name="back" value="/pieces" />
-                  <button className="btn btn-quiet min-h-11 px-3 text-xs" type="submit">
+                  <ConfirmSubmit className="btn btn-quiet min-h-11 px-3 text-xs" message="This piece will become visible to everyone on the public site." confirmLabel="Put it on the site">
                     Put on the site
-                  </button>
+                  </ConfirmSubmit>
                 </form>
                 <form action={draftPiece}>
                   <input type="hidden" name="id" value={row.id} />
@@ -216,15 +217,15 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
                 ) : null}
                 <form action={duplicatePiece}>
                   <input type="hidden" name="id" value={row.id} />
-                  <button className="btn btn-quiet min-h-11 px-3 text-xs" type="submit">
+                  <ConfirmSubmit className="btn btn-quiet min-h-11 px-3 text-xs" message="A private copy of this piece will be made as a draft. The original piece will not change." confirmLabel="Make a copy">
                     Duplicate
-                  </button>
+                  </ConfirmSubmit>
                 </form>
                 <form action={trashPiece}>
                   <input type="hidden" name="id" value={row.id} />
-                  <button className="btn btn-quiet min-h-11 px-3 text-xs" type="submit">
+                  <ConfirmSubmit className="btn btn-quiet min-h-11 px-3 text-xs" message="This piece will move to trash and come off the public site. It can be restored until trash is emptied." confirmLabel="Move to trash" danger>
                     Move to trash
-                  </button>
+                  </ConfirmSubmit>
                 </form>
               </span>
             </details>

@@ -1,3 +1,4 @@
+import { HashScroll } from "@/components/hash-scroll";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ShopProviders } from "@/components/shop/shop-providers";
@@ -18,6 +19,7 @@ export function PublicShell({
   const pigments = products.map((product) => product.pigment);
   return (
     <ShopProviders>
+      <HashScroll />
       {settings.announcementLive && settings.announcement ? (
         <p className="bg-tar px-4 py-2.5 text-center text-sm text-wall">{settings.announcement}</p>
       ) : null}

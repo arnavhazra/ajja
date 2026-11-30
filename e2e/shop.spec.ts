@@ -109,6 +109,7 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
 
   await page.getByRole("link", { name: "More", exact: true }).click();
   await page.getByRole("link", { name: "Home page" }).click();
+  await page.getByText("Ways to reach you", { exact: true }).click();
   await page.getByLabel("WhatsApp number").fill("15555550100");
   await page.getByRole("button", { name: "Save home page" }).click();
   await expect(page.getByRole("status")).toBeVisible();
