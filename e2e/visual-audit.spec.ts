@@ -80,7 +80,7 @@ test.describe("Visual Audit & AI Screenshot Capture", () => {
     // Open zoom dialog
     const zoomButton = page.locator('button[aria-label*="full screen"]');
     if (await zoomButton.count()) {
-      await zoomButton.click();
+      await zoomButton.first().click();
       await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, "06-piece-zoom-modal.png") });
     }
