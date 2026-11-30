@@ -1,7 +1,7 @@
 import "server-only";
 
 import { put } from "@vercel/blob";
-import { lte } from "drizzle-orm";
+import { eq, gt, lte } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { getDb } from "./db";
 import {
@@ -131,6 +131,11 @@ export async function restoreBackupBytes(bytes: Uint8Array) {
   const redirectRows = patchRows(rowsOf(data, "redirects"), urlMap);
 
   const db = getDb();
+  const newerEnquiryLinks = await db
+    .select({ id: enquiries.id, productId: enquiries.productId })
+    .from(enquiries)
+    .where(gt(enquiries.createdAt, backupCreatedAt));
+  const restoredProductIds = new Set(productRows.map((row) => String(row.id)));
   const writes = [
     db.delete(collectionProducts),
     db.delete(productImages),
@@ -147,6 +152,11 @@ export async function restoreBackupBytes(bytes: Uint8Array) {
   if (categoryRows.length) writes.push(db.insert(categories).values(categoryRows as (typeof categories.$inferInsert)[]) as never);
   if (collectionRows.length) writes.push(db.insert(collections).values(collectionRows as (typeof collections.$inferInsert)[]) as never);
   if (productRows.length) writes.push(db.insert(products).values(productRows as (typeof products.$inferInsert)[]) as never);
+  for (const link of newerEnquiryLinks) {
+    if (link.productId && restoredProductIds.has(link.productId)) {
+      writes.push(db.update(enquiries).set({ productId: link.productId }).where(eq(enquiries.id, link.id)) as never);
+    }
+  }
   if (imageRows.length) writes.push(db.insert(productImages).values(imageRows as (typeof productImages.$inferInsert)[]) as never);
   if (linkRows.length) writes.push(db.insert(collectionProducts).values(linkRows as (typeof collectionProducts.$inferInsert)[]) as never);
   if (quoteRows.length) writes.push(db.insert(testimonials).values(quoteRows as (typeof testimonials.$inferInsert)[]) as never);
