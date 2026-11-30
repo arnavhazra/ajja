@@ -25,7 +25,7 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
     <main className="desk-page">
       <Flash note={one(params.note)} undo={one(params.undo)} back="/review" />
       <div className="desk-lead">
-        <h1 className="text-4xl">Complete missing details</h1>
+        <h1 className="text-4xl">Finish naming &amp; pricing</h1>
         <p className="desk-note">One piece at a time. Fill only what you know; blank price still means people should ask.</p>
       </div>
       {item ? (
