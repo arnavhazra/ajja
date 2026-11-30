@@ -58,7 +58,7 @@ export async function buildBackupZip({ includeMedia = true } = {}) {
     auditRows,
     redirectRows,
     adminRows,
-  ] = await Promise.all([
+  ] = await db.batch([
     db.select().from(products),
     db.select().from(productImages),
     db.select().from(categories),
@@ -72,7 +72,7 @@ export async function buildBackupZip({ includeMedia = true } = {}) {
     db.select().from(auditLog),
     db.select().from(redirects),
     db.select().from(adminUsers),
-  ]);
+  ] as const);
 
   const createdAt = new Date().toISOString();
   const mediaManifest: Record<string, unknown>[] = [];
