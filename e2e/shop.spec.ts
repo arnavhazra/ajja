@@ -29,6 +29,7 @@ test.beforeAll(async () => {
   await sql`delete from product_versions where product_id in (select id from products where title = any(${fixtureTitles}) or attributes->>'originalFile' = any(${fixtureFiles}))`;
   await sql`delete from products where title = any(${fixtureTitles}) or attributes->>'originalFile' = any(${fixtureFiles})`;
   await sql`delete from enquiries where name = 'Test buyer'`;
+  await sql`delete from rate_limits where bucket like 'enquiry:%'`;
   await sql`delete from sessions where email = ${adminEmail}`;
   await sql`insert into admin_users (email, role, password_hash) values (${adminEmail}, 'owner', ${await hashPassword(adminPassword)})
     on conflict (email) do update set password_hash = excluded.password_hash, failed_attempts = 0, locked_until = null`;
@@ -61,6 +62,7 @@ test.afterAll(async () => {
   await sql`delete from product_versions where product_id in (select id from products where title = any(${fixtureTitles}) or attributes->>'originalFile' = any(${fixtureFiles}))`;
   await sql`delete from products where title = any(${fixtureTitles}) or attributes->>'originalFile' = any(${fixtureFiles})`;
   await sql`delete from enquiries where name = 'Test buyer'`;
+  await sql`delete from rate_limits where bucket like 'enquiry:%'`;
   await sql`delete from sessions where email = ${adminEmail}`;
   await sql`delete from admin_users where email = ${adminEmail}`;
 });
