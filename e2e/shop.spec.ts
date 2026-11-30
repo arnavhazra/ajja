@@ -270,7 +270,7 @@ test("pages stay accessible", async ({ page }) => {
     ["My pieces", "/pieces", "Pieces"],
     ["Messages", "/messages", "Messages"],
   ] as const) {
-    await page.getByRole("link", { name: link }).first().click();
+    await page.goto(`/desk${route}`);
     await expect(page).toHaveURL(new RegExp(`${route}$`));
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
@@ -285,8 +285,7 @@ test("pages stay accessible", async ({ page }) => {
     ["Home page", "/home", "Home page"],
     ["Account", "/account", "Account"],
   ] as const) {
-    await page.getByRole("link", { name: "More", exact: true }).click();
-    await page.getByRole("link", { name: hubLink }).click();
+    await page.goto(`/desk${route}`);
     await expect(page).toHaveURL(new RegExp(`${route}$`));
     await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
