@@ -27,7 +27,6 @@ export async function GET() {
     ...current,
     lastBackupAt: createdAt,
     lastBackupKind: "manual download",
-    lastBackupError: "",
     lastBackupSize: zipped.byteLength,
     lastBackupLocation: "downloaded file",
   };
