@@ -176,6 +176,7 @@ test("photo upload makes a private draft that publishes through review", async (
   await page.getByLabel("Email").fill(adminEmail);
   await page.getByLabel("Password").fill(adminPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await page.goto("/desk/add");
   await page.getByLabel("Choose photos from this device").setInputFiles({ name: smallFile, mimeType: "image/jpeg", buffer: smallPhoto });
   // Step 2 — about this piece. The draft is private until "Show on site".
