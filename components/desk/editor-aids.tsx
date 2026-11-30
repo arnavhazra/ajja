@@ -15,17 +15,32 @@ export function EditorAids({ formId, prevHref, nextHref }: { formId: string; pre
 
   useEffect(() => {
     let dirty = false;
-    const form = document.getElementById(formId);
+    const form = document.getElementById(formId) as HTMLFormElement | null;
+    const formState = () => {
+      if (!form) return "";
+      return JSON.stringify(
+        Array.from(new FormData(form).entries())
+          .map(([key, value]) => [key, typeof value === "string" ? value : value.name] as const)
+          .sort(([a], [b]) => a.localeCompare(b)),
+      );
+    };
+    let cleanState = formState();
+    const updateDirty = () => {
+      dirty = formState() !== cleanState;
+    };
     const confirmLeave = () => !dirty || window.confirm(LEAVE_NOTE);
     const go = (href: string) => {
       if (href && confirmLeave()) router.push(href);
     };
 
     const onInput = (event: Event) => {
-      if (form?.contains(event.target as Node)) dirty = true;
+      if (form?.contains(event.target as Node)) updateDirty();
     };
     const onSubmit = (event: Event) => {
-      if (form?.contains(event.target as Node)) dirty = false;
+      if (form?.contains(event.target as Node)) {
+        dirty = false;
+        cleanState = formState();
+      }
     };
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       if (dirty) event.preventDefault();
@@ -55,12 +70,14 @@ export function EditorAids({ formId, prevHref, nextHref }: { formId: string; pre
     };
 
     document.addEventListener("input", onInput);
+    document.addEventListener("change", onInput);
     document.addEventListener("submit", onSubmit);
     document.addEventListener("click", onClick, true);
     window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("input", onInput);
+      document.removeEventListener("change", onInput);
       document.removeEventListener("submit", onSubmit);
       document.removeEventListener("click", onClick, true);
       window.removeEventListener("beforeunload", onBeforeUnload);

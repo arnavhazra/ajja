@@ -8,12 +8,14 @@ export function ConfirmSubmit({
   message,
   className,
   danger = false,
+  onConfirm,
 }: {
   children: React.ReactNode;
   confirmLabel?: string;
   message: string;
   className?: string;
   danger?: boolean;
+  onConfirm?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const yesRef = useRef<HTMLButtonElement>(null);
@@ -45,7 +47,12 @@ export function ConfirmSubmit({
             <span className="display text-2xl text-tar">Are you sure?</span>
             <span className="leading-relaxed text-tar-soft">{message}</span>
             <span className="flex flex-wrap gap-2 pt-1">
-              <button ref={yesRef} className={danger ? "btn bg-sold text-wall" : "btn btn-primary"} type="submit">
+              <button
+                ref={yesRef}
+                className={danger ? "btn bg-sold text-wall" : "btn btn-primary"}
+                type={onConfirm ? "button" : "submit"}
+                onClick={onConfirm ? () => { setOpen(false); onConfirm(); } : undefined}
+              >
                 {confirmLabel}
               </button>
               <button className="btn btn-secondary" type="button" onClick={() => setOpen(false)}>

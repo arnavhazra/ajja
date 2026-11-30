@@ -108,7 +108,7 @@ export async function setEnquiryStatus(formData: FormData) {
   const session = await actor();
   const id = String(formData.get("id"));
   const status = String(formData.get("status"));
-  if (!["new", "replied", "closed"].includes(status)) return go("/messages", "Choose a status.");
+  if (!["new", "replied", "closed", "spam"].includes(status)) return go("/messages", "Choose a status.");
   await getDb().update(enquiries).set({ status }).where(eq(enquiries.id, id));
   await audit(session.userId, "Updated a message", "enquiry", id, { status });
   return go("/messages", "Message updated.");
@@ -119,7 +119,7 @@ export async function markEnquiries(formData: FormData) {
   const session = await actor();
   const ids = formData.getAll("id").map(String).filter(Boolean).slice(0, 200);
   const status = String(formData.get("status"));
-  if (!["new", "replied", "closed"].includes(status)) return go("/messages", "Choose a status.");
+  if (!["new", "replied", "closed", "spam"].includes(status)) return go("/messages", "Choose a status.");
   if (!ids.length) return go("/messages", "Nothing was ticked.");
   await getDb().update(enquiries).set({ status }).where(inArray(enquiries.id, ids));
   await audit(session.userId, "Updated messages", "enquiry", ids.join(","), { status, count: ids.length });
