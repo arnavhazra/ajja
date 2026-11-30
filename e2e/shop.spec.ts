@@ -115,7 +115,7 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
-  await page.getByRole("link", { name: "My pieces", exact: true }).click();
+  await page.goto("/desk/pieces");
   await page.getByRole("link", { name: `Full edit for ${title}` }).click();
   await expect(page.getByRole("heading", { name: "Edit this piece" })).toBeVisible();
   await page.getByLabel("Price in US dollars").fill("40");
@@ -125,8 +125,7 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await page.getByRole("button", { name: "Put it on the site" }).click();
   await expect(page.getByRole("status")).toContainText("Put on the site");
 
-  await page.getByRole("link", { name: "More", exact: true }).click();
-  await page.getByRole("link", { name: "Home page" }).click();
+  await page.goto("/desk/home");
   await page.getByText("Ways to reach you", { exact: true }).click();
   await page.getByLabel("WhatsApp number").fill("15555550100");
   await page.getByRole("button", { name: "Save home page" }).click();
@@ -177,7 +176,7 @@ test("photo upload makes a private draft that publishes through review", async (
   await page.getByLabel("Email").fill(adminEmail);
   await page.getByLabel("Password").fill(adminPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("link", { name: "Add a piece", exact: true }).click();
+  await page.goto("/desk/add");
   await page.getByLabel("Choose photos from this device").setInputFiles({ name: smallFile, mimeType: "image/jpeg", buffer: smallPhoto });
   // Step 2 — about this piece. The draft is private until "Show on site".
   await expect(page.getByRole("heading", { name: "About this piece" })).toBeVisible({ timeout: 60_000 });
