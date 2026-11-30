@@ -80,6 +80,7 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
     for (const [key, value] of Object.entries({
       q: one(params.q),
       status: one(params.status),
+      need: one(params.need),
       trash: trash ? "1" : "",
       ...extra,
     })) {

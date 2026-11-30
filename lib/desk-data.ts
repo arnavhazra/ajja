@@ -31,8 +31,9 @@ export async function loadDeskPieces(input: { q?: string; status?: string; trash
   }
   const db = getDb();
   const page = Math.max(0, input.page ?? 0);
-  const rows = await db.select().from(products).where(and(...filters)).orderBy(desc(products.updatedAt)).limit(51).offset(page * 50);
-  const hasMore = rows.length > 50;
+  const pageSize = 12;
+  const rows = await db.select().from(products).where(and(...filters)).orderBy(desc(products.updatedAt)).limit(pageSize + 1).offset(page * pageSize);
+  const hasMore = rows.length > pageSize;
   if (hasMore) rows.pop();
   const images = rows.length
     ? await db.select().from(productImages).where(inArray(productImages.productId, rows.map((row) => row.id))).orderBy(asc(productImages.sortOrder))
