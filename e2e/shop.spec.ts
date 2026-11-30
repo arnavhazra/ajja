@@ -198,10 +198,11 @@ test("owner can trash, restore, import, crop, reorder, and empty old trash", asy
   await page.getByLabel("Email").fill(adminEmail);
   await page.getByLabel("Password").fill(adminPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   // Trash and restore use the shared fixture piece, then leave it as a private draft.
-  await page.goto(`/desk/pieces?q=${encodeURIComponent(title)}`);
-  await page.getByRole("link", { name: `Full edit for ${title}` }).click();
+  const [fixture] = await sql`select id from products where slug = ${slug}`;
+  await page.goto(`/desk/pieces/${fixture.id}`);
   await page.getByRole("button", { name: "Mark sold" }).first().click();
   await page.getByRole("button", { name: "Mark sold" }).last().click();
   await expect(page.getByRole("status")).toContainText("Marked sold");
