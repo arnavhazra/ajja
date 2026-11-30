@@ -90,7 +90,7 @@ test("home, redirects, category routes, and a missing page", async ({ page }) =>
 test("cross-page index and inquiry hash links land on their sections", async ({ page }) => {
   for (const hash of ["index", "inquire"]) {
     await page.goto("/category/all");
-    await page.locator(`a[href="/#${hash}"]`).first().click();
+    await page.locator(`a[href="/#${hash}"]:visible`).first().click();
     await expect(page).toHaveURL(new RegExp(`/#${hash}$`));
     await expect
       .poll(async () => page.evaluate((id) => document.getElementById(id)?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY, hash), { timeout: 8_000 })
