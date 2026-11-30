@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test --config playwright.prod.config.ts",
     "seed": "node scripts/seed.mjs",
-    "admin:password": "node scripts/set-admin-password.mjs"
+    "admin:password": "node scripts/set-admin-password.mjs",
+    "smoke:production": "node scripts/smoke-production.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",

@@ -126,7 +126,7 @@ export function CategoryWall({ pieces }: { pieces: PublicProduct[] }) {
           {mediumOptions.length ? (
             <label className="ledger inline-flex min-h-11 items-center gap-2 text-xs uppercase tracking-wider text-tar-soft">
               <span>Medium:</span>
-              <select value={medium} onChange={(event) => setMedium(event.target.value)} className="min-h-11 cursor-pointer rounded-[2px] border border-line bg-wall px-2.5 text-xs uppercase text-tar outline-none focus:border-sap">
+              <select value={medium} onChange={(event) => setMedium(event.target.value)} className="min-h-11 max-w-48 cursor-pointer truncate rounded-[2px] border border-line bg-wall px-2.5 text-xs uppercase text-tar outline-none focus:border-sap">
                 <option value="all">All</option>
                 {mediumOptions.map((option) => <option key={option} value={option}>{option}</option>)}
               </select>
@@ -135,7 +135,7 @@ export function CategoryWall({ pieces }: { pieces: PublicProduct[] }) {
           {sizeOptions.length ? (
             <label className="ledger inline-flex min-h-11 items-center gap-2 text-xs uppercase tracking-wider text-tar-soft">
               <span>Size:</span>
-              <select value={size} onChange={(event) => setSize(event.target.value)} className="min-h-11 cursor-pointer rounded-[2px] border border-line bg-wall px-2.5 text-xs uppercase text-tar outline-none focus:border-sap">
+              <select value={size} onChange={(event) => setSize(event.target.value)} className="min-h-11 max-w-48 cursor-pointer truncate rounded-[2px] border border-line bg-wall px-2.5 text-xs uppercase text-tar outline-none focus:border-sap">
                 <option value="all">All</option>
                 {sizeOptions.includes("small") ? <option value="small">Small</option> : null}
                 {sizeOptions.includes("medium") ? <option value="medium">Medium</option> : null}
@@ -145,7 +145,7 @@ export function CategoryWall({ pieces }: { pieces: PublicProduct[] }) {
           ) : null}
           <label className="ledger inline-flex min-h-11 items-center gap-2 text-xs uppercase tracking-wider text-tar-soft">
             <span>Price:</span>
-            <select value={priceBand} onChange={(event) => setPriceBand(event.target.value)} className="min-h-11 cursor-pointer rounded-[2px] border border-line bg-wall px-2.5 text-xs uppercase text-tar outline-none focus:border-sap">
+            <select value={priceBand} onChange={(event) => setPriceBand(event.target.value)} className="min-h-11 max-w-48 cursor-pointer truncate rounded-[2px] border border-line bg-wall px-2.5 text-xs uppercase text-tar outline-none focus:border-sap">
               <option value="all">All</option>
               <option value="under500">Under $500</option>
               <option value="500to1500">$500–$1,500</option>
@@ -160,7 +160,7 @@ export function CategoryWall({ pieces }: { pieces: PublicProduct[] }) {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as WallSort)}
-            className="min-h-11 cursor-pointer rounded-[2px] border border-line bg-wall px-2.5 text-xs uppercase text-tar outline-none focus:border-sap"
+            className="min-h-11 max-w-48 cursor-pointer truncate rounded-[2px] border border-line bg-wall px-2.5 text-xs uppercase text-tar outline-none focus:border-sap"
           >
             <option value="catalogue">Catalogue order</option>
             <option value="title">Title A–Z</option>

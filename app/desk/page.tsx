@@ -92,7 +92,7 @@ async function Home({ searchParams }: { searchParams: Promise<Record<string, str
       <section className="rounded border border-line bg-surface-low p-4" aria-label="Site health">
         <h2 className="text-2xl">Site health</h2>
         <p className="desk-note">
-          Database: {health.checks.database === "ok" ? "working" : "needs attention"} · Photographs: {health.checks.storage === "ok" ? "working" : health.checks.storage === "down" ? "needs attention" : "not set up"} · Email: {health.checks.email === "configured" ? "set up" : "not set up"}
+          Database: {health.checks.database === "ok" ? "working" : "needs attention"} · Photographs: {health.checks.storage === "ok" ? "working" : health.checks.storage === "down" ? "needs attention" : "not set up"} · Email: {health.checks.email === "configured" ? "set up" : "not set up"} · Backup: {health.checks.backup === "ok" ? "working" : health.checks.backup === "failed" ? "needs attention" : "waiting for first copy"}
         </p>
         {!health.ok ? <p className="text-sold">Something important needs attention. The public site may not work correctly.</p> : null}
       </section>

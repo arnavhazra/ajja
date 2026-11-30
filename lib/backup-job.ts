@@ -6,6 +6,19 @@ import { buildBackupZip, encryptBackup } from "./backup";
 import { getDb } from "./db";
 import { siteSettings } from "@/lib/db/schema";
 import { withDefaults } from "./settings";
+import { sendOwnerEmail } from "./email";
+
+async function alertBackupFailure(message: string) {
+  try {
+    const mailed = await sendOwnerEmail(
+      "Automatic site backup failed",
+      `The automatic encrypted site backup did not finish.\n\nProblem: ${message}\n\nThe site is still running, but this backup should be checked in the desk under Files.`,
+    );
+    if (!mailed.sent) console.error("Backup failure email not sent", mailed.reason);
+  } catch (error) {
+    console.error("Backup failure email failed", error instanceof Error ? error.message : "unknown");
+  }
+}
 
 async function writeBackupSettings(patch: Record<string, unknown>) {
   const db = getDb();
@@ -29,6 +42,7 @@ export async function runScheduledBackup() {
   if (!secret || !process.env.BLOB_READ_WRITE_TOKEN) {
     const message = "Backup storage is not configured.";
     await writeBackupSettings({ lastBackupError: message });
+    await alertBackupFailure(message);
     return { ok: false as const, message };
   }
   try {
@@ -59,6 +73,7 @@ export async function runScheduledBackup() {
   } catch (error) {
     const message = error instanceof Error ? error.message : "The automatic backup did not finish.";
     await writeBackupSettings({ lastBackupError: message }).catch(() => undefined);
+    await alertBackupFailure(message);
     return { ok: false as const, message };
   }
 }

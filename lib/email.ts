@@ -10,8 +10,11 @@ export async function sendOwnerEmail(subject: string, text: string) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!key || !from) return { sent: false as const, reason: "not_configured" };
-  const settings = await getSettings();
-  const to = process.env.OWNER_EMAIL || settings.email;
+  let to = process.env.OWNER_EMAIL;
+  if (!to) {
+    const settings = await getSettings();
+    to = settings.email;
+  }
   if (!to) return { sent: false as const, reason: "missing_recipient" };
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
