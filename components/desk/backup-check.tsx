@@ -14,6 +14,7 @@ type CheckResult = {
 
 const MAX_UPLOAD_BYTES = 350 * 1024 * 1024;
 const MAX_UNZIPPED_BYTES = 700 * 1024 * 1024;
+const MAX_ENTRY_BYTES = 60 * 1024 * 1024;
 const REQUIRED = ["products", "images", "categories", "collections", "collectionProducts", "enquiries", "testimonials", "settings"];
 
 async function sha256(bytes: Uint8Array) {
@@ -49,7 +50,7 @@ export function BackupCheck() {
       const entries = unzipSync(bytes, {
         filter: (entry) => {
           originalBytes += entry.originalSize;
-          if (originalBytes > MAX_UNZIPPED_BYTES) {
+          if (entry.originalSize > MAX_ENTRY_BYTES || originalBytes > MAX_UNZIPPED_BYTES) {
             expandedTooFar = true;
             return false;
           }
