@@ -1,6 +1,7 @@
 import "server-only";
 
 import { put } from "@vercel/blob";
+import { lte } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { getDb } from "./db";
 import {
@@ -111,6 +112,10 @@ export async function restoreBackupBytes(bytes: Uint8Array) {
   }
 
   const manifest = entries["media-manifest.json"] ? (JSON.parse(strFromU8(entries["media-manifest.json"])) as MediaItem[]) : [];
+  const backupInfo = entries["manifest.json"] ? (JSON.parse(strFromU8(entries["manifest.json"])) as { createdAt?: unknown }) : {};
+  const backupTime = typeof backupInfo.createdAt === "string" ? Date.parse(backupInfo.createdAt) : Number.NaN;
+  if (!Number.isFinite(backupTime)) throw new Error("manifest.json does not say when this backup was made.");
+  const backupCreatedAt = new Date(backupTime);
   const { urlMap, missing } = await buildUrlMap(entries, manifest);
 
   const categoryRows = patchRows(rowsOf(data, "categories"), urlMap);
@@ -130,7 +135,7 @@ export async function restoreBackupBytes(bytes: Uint8Array) {
     db.delete(collectionProducts),
     db.delete(productImages),
     db.delete(productVersions),
-    db.delete(enquiries),
+    db.delete(enquiries).where(lte(enquiries.createdAt, backupCreatedAt)),
     db.delete(events),
     db.delete(products),
     db.delete(categories),
