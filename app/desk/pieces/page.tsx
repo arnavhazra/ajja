@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { ConfirmSubmit } from "@/components/desk/confirm-submit";
 import { Flash, one } from "@/components/desk/flash";
 import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import { emptyTrash } from "@/lib/desk-actions/quick-edits";
@@ -92,7 +93,7 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
       <Flash note={one(params.note)} undo={one(params.undo)} back="/pieces" />
       <div className="desk-lead">
         <h1 className="text-4xl">Pieces</h1>
-        <p className="desk-note">Edit names, prices, groups, or statuses here — changes save when you leave the field.</p>
+        <p className="desk-note">Edit names, prices, groups, or statuses here. Nothing changes until you choose Save.</p>
       </div>
       <nav className="flex flex-wrap gap-2" aria-label="Which pieces to show">
         {[
@@ -124,9 +125,14 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
         <>
           <p className="desk-note">Anything in the trash can be restored for 30 days.</p>
           <form action={emptyTrash} className="self-end">
-            <button className="btn btn-secondary" type="submit">
+            <ConfirmSubmit
+              className="btn btn-secondary"
+              message="Pieces older than 30 days will be removed for good. They cannot be restored from this site afterwards."
+              confirmLabel="Remove them for good"
+              danger
+            >
               Empty trash older than 30 days
-            </button>
+            </ConfirmSubmit>
           </form>
         </>
       ) : null}

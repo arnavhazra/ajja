@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import { Flash, one } from "@/components/desk/flash";
+import { ConfirmSubmit } from "@/components/desk/confirm-submit";
 import { moveCategory, removeCategory, removeCollection, saveCategory, saveCollection } from "@/lib/desk-actions/catalog";
 import { loadGroups, requireDesk } from "@/lib/desk-data";
 
@@ -35,7 +36,7 @@ async function Groups({ searchParams }: { searchParams: Promise<Record<string, s
             <textarea className="field" name="intro" />
           </label>
           <label className="grid gap-1">
-            Extra questions, separated by commas
+            Details you want to remember, separated by commas
             <input className="field" name="fields" />
           </label>
           <button className="btn btn-primary w-fit" type="submit">
@@ -45,36 +46,45 @@ async function Groups({ searchParams }: { searchParams: Promise<Record<string, s
         {groups.map((group) => {
           const fields = Array.isArray(group.fieldSchema) ? (group.fieldSchema as { label?: string }[]) : [];
           return (
-            <form key={group.id} action={saveCategory} className="grid max-w-xl gap-2 border-b border-line pb-4">
-              <input type="hidden" name="id" value={group.id} />
-              <label className="grid gap-1">
-                Name
-                <input className="field" name="name" defaultValue={group.name} />
-              </label>
-              <label className="grid gap-1">
-                Intro
-                <textarea className="field" name="intro" defaultValue={group.intro} />
-              </label>
-              <input type="hidden" name="imageUrl" value={group.imageUrl ?? ""} />
-              <label className="grid gap-1">
-                Extra questions
-                <input className="field" name="fields" defaultValue={fields.map((field) => field.label ?? "").filter(Boolean).join(", ")} />
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <button className="btn btn-secondary" type="submit">
-                  Save group
-                </button>
-                <button className="btn btn-quiet" type="submit" formAction={moveCategory.bind(null, "up")}>
-                  Move up
-                </button>
-                <button className="btn btn-quiet" type="submit" formAction={moveCategory.bind(null, "down")}>
-                  Move down
-                </button>
-                <button className="btn btn-quiet" type="submit" formAction={removeCategory}>
-                  Remove
-                </button>
+            <article key={group.id} className="grid max-w-2xl gap-4 rounded border border-line bg-surface-low p-4">
+              <div>
+                <h3 className="text-2xl">{group.name}</h3>
+                <p className="desk-note">Change the words, then choose Save group.</p>
               </div>
-            </form>
+              <form action={saveCategory} className="grid gap-3">
+                <input type="hidden" name="id" value={group.id} />
+                <label className="grid gap-1">
+                  Group name
+                  <input className="field" name="name" defaultValue={group.name} />
+                </label>
+                <label className="grid gap-1">
+                  Short introduction shown on the site
+                  <textarea className="field" name="intro" defaultValue={group.intro} />
+                </label>
+                <input type="hidden" name="imageUrl" value={group.imageUrl ?? ""} />
+                <label className="grid gap-1">
+                  Details you want to remember, separated by commas
+                  <input className="field" name="fields" defaultValue={fields.map((field) => field.label ?? "").filter(Boolean).join(", ")} placeholder="Example: medium, size, frame" />
+                </label>
+                <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+                  <button className="btn btn-secondary" type="submit">
+                    Save group
+                  </button>
+                  <button className="btn btn-quiet" type="submit" formAction={moveCategory.bind(null, "up")}>
+                    Move up
+                  </button>
+                  <button className="btn btn-quiet" type="submit" formAction={moveCategory.bind(null, "down")}>
+                    Move down
+                  </button>
+                </div>
+              </form>
+              <form action={removeCategory} className="border-t border-line pt-3">
+                <input type="hidden" name="id" value={group.id} />
+                <ConfirmSubmit className="btn btn-quiet text-sold" message={`Remove the group “${group.name}”? Pieces inside it are not deleted; they simply lose this group label.`} confirmLabel="Remove this group" danger>
+                  Remove group
+                </ConfirmSubmit>
+              </form>
+            </article>
           );
         })}
       </section>
@@ -82,7 +92,7 @@ async function Groups({ searchParams }: { searchParams: Promise<Record<string, s
         <h2 className="text-3xl">Add a collection</h2>
         <CollectionForm pieces={pieces} selected={[]} />
         {sets.map((set) => (
-          <div key={set.id} className="grid gap-2 border-b border-line pb-4">
+          <article key={set.id} className="grid max-w-2xl gap-3 rounded border border-line bg-surface-low p-4">
             <CollectionForm
               pieces={pieces}
               selected={links.filter((link) => link.collectionId === set.id).sort((a, b) => a.sortOrder - b.sortOrder).map((link) => link.productId)}
@@ -90,11 +100,11 @@ async function Groups({ searchParams }: { searchParams: Promise<Record<string, s
             />
             <form action={removeCollection}>
               <input type="hidden" name="id" value={set.id} />
-              <button className="btn btn-quiet" type="submit">
+              <ConfirmSubmit className="btn btn-quiet text-sold" message={`Remove the collection “${set.name}”? Pieces inside it are not deleted; they simply leave this collection.`} confirmLabel="Remove this collection" danger>
                 Remove collection
-              </button>
+              </ConfirmSubmit>
             </form>
-          </div>
+          </article>
         ))}
       </section>
     </main>

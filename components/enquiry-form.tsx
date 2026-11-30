@@ -13,7 +13,7 @@ export function EnquiryForm(props: Props) {
 }
 
 function EnquiryFormInner({ productId, productName, initialMessage, onSendAnother }: Props & { onSendAnother: () => void }) {
-  const [state, action, pending] = useActionState(sendEnquiry, { ok: false, message: "" });
+  const [state, action, pending] = useActionState(sendEnquiry, { ok: false, message: "", errors: {} });
   // `navigator.onLine` is undefined in the Node SSR runtime, so only an explicit
   // `false` counts as offline — this keeps server and client first render in agreement.
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine !== false));
@@ -53,6 +53,7 @@ function EnquiryFormInner({ productId, productName, initialMessage, onSendAnothe
     <form
       id="message"
       action={action}
+      noValidate
       className="grid gap-5 border border-line bg-surface-low p-6 md:p-8"
     >
       {productName ? (
@@ -72,7 +73,10 @@ function EnquiryFormInner({ productId, productName, initialMessage, onSendAnothe
             required
             maxLength={120}
             placeholder="Your full name"
+            aria-describedby={state.errors?.name ? "enquiry-name-error" : undefined}
+            aria-invalid={Boolean(state.errors?.name)}
           />
+          {state.errors?.name ? <span id="enquiry-name-error" className="text-sm text-sold">{state.errors.name}</span> : null}
         </label>
         <label className="grid gap-1.5">
           <span className="micro-label text-tar-soft">
@@ -85,7 +89,10 @@ function EnquiryFormInner({ productId, productName, initialMessage, onSendAnothe
             required
             maxLength={160}
             placeholder="610 555 0123 or you@example.com"
+            aria-describedby={state.errors?.contact ? "enquiry-contact-error" : undefined}
+            aria-invalid={Boolean(state.errors?.contact)}
           />
+          {state.errors?.contact ? <span id="enquiry-contact-error" className="text-sm text-sold">{state.errors.contact}</span> : null}
         </label>
       </div>
       <input type="hidden" name="subject" value={productName ? `Enquiry: ${productName}` : "Question for the studio"} />
@@ -100,7 +107,10 @@ function EnquiryFormInner({ productId, productName, initialMessage, onSendAnothe
           maxLength={2000}
           defaultValue={initialMessage ?? (productName ? `I would like to ask about ${productName}.` : "")}
           placeholder={productName ? undefined : "Which piece, and what would you like to know?"}
+          aria-describedby={state.errors?.message ? "enquiry-message-error" : undefined}
+          aria-invalid={Boolean(state.errors?.message)}
         />
+        {state.errors?.message ? <span id="enquiry-message-error" className="text-sm text-sold">{state.errors.message}</span> : null}
       </label>
       <details className="group">
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm text-tar-soft [&::-webkit-details-marker]:hidden">

@@ -12,9 +12,10 @@ const adminPassword = "e2e-desk-password-long";
 // Unique fixture ids — cleanup never keys on a generic name that could hit real data.
 const uploadTitle = "E2E Uploaded Draft";
 const bigUploadTitle = "E2E Big Upload";
+const deleteTitle = "E2E Delete Piece";
 const smallFile = "e2e-upload-small.jpg";
 const bigFile = "e2e-upload-big.jpg";
-const fixtureTitles = [title, uploadTitle, bigUploadTitle];
+const fixtureTitles = [title, uploadTitle, bigUploadTitle, deleteTitle];
 const fixtureFiles = [smallFile, bigFile];
 
 let smallPhoto: Buffer;
@@ -28,6 +29,7 @@ test.beforeAll(async () => {
   await sql`delete from product_versions where product_id in (select id from products where title = any(${fixtureTitles}) or attributes->>'originalFile' = any(${fixtureFiles}))`;
   await sql`delete from products where title = any(${fixtureTitles}) or attributes->>'originalFile' = any(${fixtureFiles})`;
   await sql`delete from enquiries where name = 'Test buyer'`;
+  await sql`delete from rate_limits where bucket like 'enquiry:%'`;
   await sql`delete from sessions where email = ${adminEmail}`;
   await sql`insert into admin_users (email, role, password_hash) values (${adminEmail}, 'owner', ${await hashPassword(adminPassword)})
     on conflict (email) do update set password_hash = excluded.password_hash, failed_attempts = 0, locked_until = null`;
@@ -60,6 +62,7 @@ test.afterAll(async () => {
   await sql`delete from product_versions where product_id in (select id from products where title = any(${fixtureTitles}) or attributes->>'originalFile' = any(${fixtureFiles}))`;
   await sql`delete from products where title = any(${fixtureTitles}) or attributes->>'originalFile' = any(${fixtureFiles})`;
   await sql`delete from enquiries where name = 'Test buyer'`;
+  await sql`delete from rate_limits where bucket like 'enquiry:%'`;
   await sql`delete from sessions where email = ${adminEmail}`;
   await sql`delete from admin_users where email = ${adminEmail}`;
 });
@@ -84,6 +87,20 @@ test("home, redirects, category routes, and a missing page", async ({ page }) =>
   await expect(page.getByLabel("Password")).toBeVisible();
 });
 
+test("cross-page index and inquiry hash links land on their sections", async ({ page }) => {
+  for (const hash of ["index", "inquire"]) {
+    await page.goto("/category/all");
+    await page.locator(`a[href="/#${hash}"]:visible`).first().click();
+    await expect(page).toHaveURL(new RegExp(`/#${hash}$`));
+    await expect
+      .poll(async () => page.evaluate((id) => document.getElementById(id)?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY, hash), { timeout: 8_000 })
+      .toBeLessThan(220);
+    await expect
+      .poll(async () => page.evaluate((id) => document.activeElement?.id === id, hash), { timeout: 8_000 })
+      .toBe(true);
+  }
+});
+
 test("owner signs in with a password, prices, publishes, hides, undoes, and shares", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
@@ -98,17 +115,18 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
-  await page.getByRole("link", { name: "My pieces", exact: true }).click();
-  await page.getByRole("link", { name: title }).click();
+  await page.goto("/desk/pieces");
+  await page.getByRole("link", { name: `Full edit for ${title}` }).click();
   await expect(page.getByRole("heading", { name: "Edit this piece" })).toBeVisible();
   await page.getByLabel("Price in US dollars").fill("40");
   await page.getByRole("button", { name: "Save piece" }).click();
   await expect(page.getByRole("status")).toContainText("Saved");
   await page.getByRole("button", { name: "Put on the site" }).click();
+  await page.getByRole("button", { name: "Put it on the site" }).click();
   await expect(page.getByRole("status")).toContainText("Put on the site");
 
-  await page.getByRole("link", { name: "More", exact: true }).click();
-  await page.getByRole("link", { name: "Home page" }).click();
+  await page.goto("/desk/home");
+  await page.getByText("Ways to reach you", { exact: true }).click();
   await page.getByLabel("WhatsApp number").fill("15555550100");
   await page.getByRole("button", { name: "Save home page" }).click();
   await expect(page.getByRole("status")).toBeVisible();
@@ -119,10 +137,10 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await expect(page.locator('main a[href*="wa.me"]')).toHaveCount(0);
 
   const enquire = page.locator("#enquire");
-  await enquire.getByLabel("Your name").fill("Test buyer");
-  await enquire.getByLabel("Phone or email").fill("test@example.com");
-  await enquire.getByLabel("Your note").fill("Is the studio test piece still here?");
-  await enquire.getByRole("button", { name: "Send a note" }).click();
+  await enquire.getByLabel("Your name").first().fill("Test buyer");
+  await enquire.getByLabel("Phone or email").first().fill("test@example.com");
+  await enquire.getByLabel("Your note").first().fill("Is the studio test piece still here?");
+  await enquire.getByRole("button", { name: "Send a note" }).first().click();
   await expect(page.getByRole("status")).toContainText("Message saved");
 
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
@@ -135,13 +153,14 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await expect(note.getByRole("heading", { name: "Test buyer" })).toBeVisible();
   await expect(note.getByRole("link", { name: "Reply by email" })).toBeVisible();
   // Marking it replied keeps the desk list honest.
-  await note.getByRole("button", { name: "Mark replied" }).click();
-  await expect(note).toContainText("replied");
+  await note.getByRole("button", { name: "Mark answered" }).click();
+  await expect(note).toContainText("Answered");
 
   await page.goto("/desk/pieces");
-  await page.getByRole("link", { name: `Edit ${title}`, exact: true }).click();
+  await page.getByRole("link", { name: `Full edit for ${title}` }).click();
   await expect(page.getByRole("heading", { name: "Edit this piece" })).toBeVisible();
   await page.getByRole("button", { name: "Hide" }).click();
+  await page.getByRole("button", { name: "Hide it" }).click();
   await expect(page.getByRole("status")).toContainText("Hidden");
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("status")).toContainText("undone");
@@ -157,8 +176,9 @@ test("photo upload makes a private draft that publishes through review", async (
   await page.getByLabel("Email").fill(adminEmail);
   await page.getByLabel("Password").fill(adminPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("link", { name: "Add a piece", exact: true }).click();
-  await page.getByLabel("Choose photo from this device").setInputFiles({ name: smallFile, mimeType: "image/jpeg", buffer: smallPhoto });
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await page.goto("/desk/add");
+  await page.getByLabel("Choose photos from this device").setInputFiles({ name: smallFile, mimeType: "image/jpeg", buffer: smallPhoto });
   // Step 2 — about this piece. The draft is private until "Show on site".
   await expect(page.getByRole("heading", { name: "About this piece" })).toBeVisible({ timeout: 60_000 });
   await page.getByLabel("Name").fill(uploadTitle);
@@ -167,9 +187,68 @@ test("photo upload makes a private draft that publishes through review", async (
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
   await expect(page.getByText(/only you can see this/i)).toBeVisible();
   await page.getByRole("button", { name: "Show on site" }).click();
+  await page.getByRole("button", { name: "Put it on the site" }).click();
   await expect(page.getByRole("status")).toContainText("Put on the site");
   await page.goto("/category/all");
   await expect(page.getByText(uploadTitle).first()).toBeVisible();
+});
+
+test("owner can trash, restore, import, crop, reorder, and empty old trash", async ({ page }) => {
+  test.skip(!process.env.E2E_BLOB_READ_WRITE_TOKEN, "Needs E2E_BLOB_READ_WRITE_TOKEN for photo mutation coverage");
+  const sql = neon(process.env.DATABASE_URL ?? "");
+  await page.goto("/desk");
+  await page.getByLabel("Email").fill(adminEmail);
+  await page.getByLabel("Password").fill(adminPassword);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+
+  // Trash and restore use the shared fixture piece, then leave it as a private draft.
+  const [fixture] = await sql`select id from products where slug = ${slug}`;
+  await page.goto(`/desk/pieces/${fixture.id}`);
+  await page.getByRole("button", { name: "Mark sold" }).first().click();
+  await page.getByRole("button", { name: "Mark sold" }).last().click();
+  await expect(page.getByRole("status")).toContainText("Marked sold");
+  await page.getByRole("button", { name: "Move to trash" }).first().click();
+  await page.getByRole("button", { name: "Move to trash" }).last().click();
+  await expect(page.getByRole("status")).toContainText("Moved to trash");
+  await page.goto(`/desk/pieces?trash=1&q=${encodeURIComponent(title)}`);
+  const trashRow = page.locator(".desk-trow").filter({ has: page.getByLabel(`Select ${title}`) });
+  await expect(trashRow).toBeVisible();
+  await trashRow.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByRole("status")).toContainText("Restored as a private draft");
+
+  // CSV import fills real owner-entered measurements without inventing catalog data.
+  await page.goto("/desk/files");
+  await page.getByLabel("Or paste the rows").fill(`slug,size\n${slug},24 × 36 inches`);
+  await page.getByRole("button", { name: "Bring these in" }).click();
+  await expect(page.getByRole("status")).toContainText("1 pieces updated");
+  const [imported] = await sql`select attributes->>'size' as size from products where slug = ${slug}`;
+  expect(imported.size).toBe("24 × 36 inches");
+
+  // Crop one photo and reorder it against a second attached copy in the isolated branch.
+  const [piece] = await sql`select id from products where slug = ${slug}`;
+  const [photo] = await sql`select id, url, width, height, blur_data from product_images where product_id = ${piece.id} order by sort_order limit 1`;
+  await sql`insert into product_images (product_id, url, width, height, blur_data, alt, sort_order)
+    values (${piece.id}, ${photo.url}, ${photo.width}, ${photo.height}, ${photo.blur_data}, ${`${title} detail`}, 1)
+    on conflict do nothing`;
+  await page.goto(`/desk/pieces/${piece.id}`);
+  await page.getByText("Trim photo edges (optional)").first().click();
+  await page.getByLabel("Left %").first().fill("10");
+  await page.getByLabel("Width %").first().fill("90");
+  await page.getByRole("button", { name: "Apply crop" }).first().click();
+  await expect(page.getByRole("status")).toContainText("Cropped a photo");
+  await page.getByRole("button", { name: "Move down" }).first().click();
+  await expect(page.getByRole("status")).toContainText("Photo order saved");
+
+  // Permanent deletion is exercised only on a fixture already aged past the retention window.
+  const [doomed] = await sql`insert into products (slug, title, status, deleted_at) values ('e2e-delete-piece', ${deleteTitle}, 'draft', now() - interval '31 days') returning id`;
+  await page.goto("/desk/pieces?trash=1");
+  await page.getByRole("button", { name: "Empty trash older than 30 days" }).click();
+  await page.getByRole("button", { name: "Remove them for good" }).click();
+  await expect(page.getByRole("status")).toContainText("pieces removed for good");
+  const [{ count }] = await sql`select count(*)::int as count from products where id = ${doomed.id}`;
+  expect(count).toBe(0);
+  await sql`update products set status = 'published', deleted_at = null where slug = ${slug}`;
 });
 
 test("pages stay accessible", async ({ page }) => {
@@ -191,7 +270,7 @@ test("pages stay accessible", async ({ page }) => {
     ["My pieces", "/pieces", "Pieces"],
     ["Messages", "/messages", "Messages"],
   ] as const) {
-    await page.getByRole("link", { name: link }).first().click();
+    await page.goto(`/desk${route}`);
     await expect(page).toHaveURL(new RegExp(`${route}$`));
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
@@ -206,8 +285,7 @@ test("pages stay accessible", async ({ page }) => {
     ["Home page", "/home", "Home page"],
     ["Account", "/account", "Account"],
   ] as const) {
-    await page.getByRole("link", { name: "More", exact: true }).click();
-    await page.getByRole("link", { name: hubLink }).click();
+    await page.goto(`/desk${route}`);
     await expect(page).toHaveURL(new RegExp(`${route}$`));
     await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();

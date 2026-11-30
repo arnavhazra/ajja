@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import { Flash, one } from "@/components/desk/flash";
-import { markEnquiries, saveRetention, setEnquiryStatus } from "@/lib/desk-actions/site";
+import { markEnquiries, saveMessageDigest, saveRetention, setEnquiryStatus } from "@/lib/desk-actions/site";
 import { loadMessages, requireDesk } from "@/lib/desk-data";
 import { getSettings } from "@/lib/public-data";
 import { digits, whatsAppHref } from "@/lib/whatsapp";
@@ -30,9 +30,10 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
       <nav className="flex flex-wrap gap-2" aria-label="Message status">
         {([
           ["", "All"],
-          ["new", "New"],
-          ["replied", "Replied"],
-          ["closed", "Closed"],
+          ["new", "Needs reply"],
+          ["replied", "Answered"],
+          ["closed", "Archived"],
+          ["spam", "Spam"],
         ] as const).map(([key, label]) => (
           <a key={key} className="btn btn-quiet" aria-current={(status || "") === key ? "page" : undefined} href={key ? `?status=${key}` : "?"}>
             {label}
@@ -58,9 +59,10 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
         <label className="grid gap-1">
           <span className="field-label">Mark ticked messages</span>
           <select className="field min-h-12" name="status" defaultValue="replied">
-            <option value="replied">Replied</option>
-            <option value="closed">Closed</option>
-            <option value="new">New</option>
+            <option value="replied">Answered</option>
+            <option value="closed">Archived</option>
+            <option value="spam">Spam</option>
+            <option value="new">Needs reply</option>
           </select>
         </label>
         <button className="btn btn-secondary self-end" type="submit">
@@ -89,7 +91,7 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
               {row.giftNote ? <p>Gift note: {row.giftNote}</p> : null}
               {row.quantity ? <p>Quantity: {row.quantity}</p> : null}
               {row.bulk ? <p>Asked about a bulk price.</p> : null}
-              <p><span className="desk-pill text-xs">{row.status === "new" ? "New" : row.status === "replied" ? "Replied" : "Closed"}</span></p>
+              <p><span className="desk-pill text-xs">{row.status === "new" ? "Needs reply" : row.status === "replied" ? "Answered" : row.status === "spam" ? "Spam" : "Archived"}</span></p>
               <div className="flex flex-wrap gap-2">
                 {href ? (
                   <a className="btn btn-primary" href={href}>
@@ -106,7 +108,7 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
                     <input type="hidden" name="id" value={row.id} />
                     <input type="hidden" name="status" value="replied" />
                     <button className="btn btn-secondary" type="submit">
-                      Mark replied
+                      Mark answered
                     </button>
                   </form>
                 ) : null}
@@ -115,7 +117,16 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
                     <input type="hidden" name="id" value={row.id} />
                     <input type="hidden" name="status" value="closed" />
                     <button className="btn btn-quiet" type="submit">
-                      Close
+                      Archive
+                    </button>
+                  </form>
+                ) : null}
+                {row.status !== "spam" ? (
+                  <form action={setEnquiryStatus}>
+                    <input type="hidden" name="id" value={row.id} />
+                    <input type="hidden" name="status" value="spam" />
+                    <button className="btn btn-quiet text-sold" type="submit">
+                      Mark spam
                     </button>
                   </form>
                 ) : null}
@@ -124,7 +135,7 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
                     <input type="hidden" name="id" value={row.id} />
                     <input type="hidden" name="status" value="new" />
                     <button className="btn btn-quiet" type="submit">
-                      Mark new
+                      Mark needs reply
                     </button>
                   </form>
                 ) : null}
@@ -133,6 +144,18 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
           );
         })}
       </div>
+      <details className="hairline-box grid max-w-sm gap-2 p-4">
+        <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">Message reminder</summary>
+        <form action={saveMessageDigest} className="grid gap-2">
+          <label className="flex min-h-12 items-center gap-3">
+            <input type="checkbox" name="enabled" defaultChecked={settings.messageDigest} />
+            Email me once a day if messages are waiting
+          </label>
+          <button className="btn btn-secondary w-fit" type="submit">
+            Save reminder
+          </button>
+        </form>
+      </details>
       <details className="hairline-box grid max-w-sm gap-2 p-4">
         <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">Message cleanup setting</summary>
         <form action={saveRetention} className="grid gap-2">

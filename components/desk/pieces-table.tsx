@@ -30,6 +30,7 @@ export function PiecesTable({
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [values, setValues] = useState<Record<string, Partial<Record<CellIntent, string>>>>({});
+  const [savedValues, setSavedValues] = useState<Record<string, Partial<Record<CellIntent, string>>>>({});
   const [toast, setToast] = useState<Toast | null>(null);
   const [bulkAction, setBulkAction] = useState("publish");
   const [pending, startTransition] = useTransition();
@@ -43,31 +44,72 @@ export function PiecesTable({
   const propOf = (row: DeskPieceRow, intent: CellIntent) =>
     intent === "category" ? row.categoryId : intent === "title" ? row.title : intent === "price" ? row.price : row.status;
 
-  const valueOf = (row: DeskPieceRow, intent: CellIntent) => values[row.id]?.[intent] ?? propOf(row, intent);
+  const baseOf = (row: DeskPieceRow, intent: CellIntent) => savedValues[row.id]?.[intent] ?? propOf(row, intent);
+
+  const valueOf = (row: DeskPieceRow, intent: CellIntent) => values[row.id]?.[intent] ?? baseOf(row, intent);
 
   const edit = (row: DeskPieceRow, intent: CellIntent, next: string) => {
     setValues((current) => ({ ...current, [row.id]: { ...current[row.id], [intent]: next } }));
+  };
+
+  const dirtyIntents = (row: DeskPieceRow) =>
+    (["title", "price", "status", "category"] as CellIntent[]).filter((intent) => valueOf(row, intent) !== baseOf(row, intent));
+
+  const clearEdits = (row: DeskPieceRow) => {
+    setValues((current) => {
+      const next = { ...current };
+      delete next[row.id];
+      return next;
+    });
+  };
+
+  const rememberSaved = (row: DeskPieceRow, intent: CellIntent, value: string) => {
+    setSavedValues((current) => ({ ...current, [row.id]: { ...current[row.id], [intent]: value } }));
+    setValues((current) => {
+      const nextRow = { ...current[row.id] };
+      delete nextRow[intent];
+      const next = { ...current };
+      if (Object.keys(nextRow).length) next[row.id] = nextRow;
+      else delete next[row.id];
+      return next;
+    });
+  };
+
+  const saveRow = (row: DeskPieceRow) => {
+    const intents = dirtyIntents(row);
+    if (!intents.length) return;
+    startTransition(async () => {
+      let undoId = "";
+      let failed = "";
+      for (const intent of intents) {
+        const next = valueOf(row, intent);
+        const result = await saveInlineField({ id: row.id, intent, value: next });
+        if (result.ok) {
+          rememberSaved(row, intent, next);
+          undoId = result.undoId;
+        } else {
+          failed = result.message;
+          break;
+        }
+      }
+      if (failed) {
+        showToast({ message: failed, undoId: "", rowId: row.id, intent: "title", prev: "" });
+      } else {
+        showToast({
+          message: intents.length > 1 ? "Piece saved." : "Saved.",
+          undoId: intents.length === 1 ? undoId : "",
+          rowId: row.id,
+          intent: intents[0] ?? "title",
+          prev: baseOf(row, intents[0] ?? "title"),
+        });
+      }
+    });
   };
 
   const showToast = (next: Toast | null, ms = 9000) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(next);
     toastTimer.current = setTimeout(() => setToast(null), ms);
-  };
-
-  const save = (row: DeskPieceRow, intent: CellIntent, override?: string) => {
-    const prev = propOf(row, intent);
-    const next = override ?? valueOf(row, intent);
-    if (next === prev) return;
-    startTransition(async () => {
-      const result = await saveInlineField({ id: row.id, intent, value: next });
-      if (result.ok) {
-        showToast({ message: result.message, undoId: result.undoId, rowId: row.id, intent, prev });
-      } else {
-        edit(row, intent, prev);
-        showToast({ message: result.message, undoId: "", rowId: row.id, intent, prev });
-      }
-    });
   };
 
   const undo = () => {
@@ -99,6 +141,8 @@ export function PiecesTable({
   };
 
   const applyBulk = () => {
+    const selectedText = bulkFormRef.current?.querySelector<HTMLSelectElement>("[name=action]")?.selectedOptions[0]?.textContent ?? "this change";
+    if (!window.confirm(`Apply “${selectedText}” to ${selected.size} selected ${selected.size === 1 ? "piece" : "pieces"}?`)) return;
     const fd = new FormData();
     for (const id of selected) fd.append("id", id);
     fd.append("action", bulkAction);
@@ -133,6 +177,14 @@ export function PiecesTable({
   return (
     <div className="grid gap-4">
       <div className="desk-table" role="table" aria-label="Pieces">
+        <div className="desk-thead" role="row">
+          <span role="columnheader">Select</span>
+          <span role="columnheader">Photo</span>
+          <span role="columnheader">Piece</span>
+          <span role="columnheader">Price</span>
+          <span role="columnheader">Where it is</span>
+          <span role="columnheader">Group and actions</span>
+        </div>
         {rows.map((row) => (
           <PiecesTableRow
             key={row.id}
@@ -141,8 +193,11 @@ export function PiecesTable({
             trash={trash}
             selected={selected.has(row.id)}
             valueOf={valueOf}
+            baseOf={baseOf}
+            dirtyIntents={dirtyIntents(row)}
             edit={edit}
-            save={save}
+            saveRow={() => saveRow(row)}
+            cancelRow={() => clearEdits(row)}
             toggle={toggle}
           />
         ))}

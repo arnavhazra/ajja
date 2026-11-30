@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { ConfirmSubmit } from "@/components/desk/confirm-submit";
 import { deskPath } from "@/lib/desk-path";
 import { draftPiece, duplicatePiece, hidePiece, publishPiece, restorePiece, sellPiece, trashPiece } from "@/lib/desk-actions/pieces-status";
 import { moveFeatured, toggleFeatured } from "@/lib/desk-actions/quick-edits";
@@ -22,12 +23,17 @@ type Props = {
   trash: boolean;
   selected: boolean;
   valueOf: (row: DeskPieceRow, intent: CellIntent) => string;
+  baseOf: (row: DeskPieceRow, intent: CellIntent) => string;
+  dirtyIntents: CellIntent[];
   edit: (row: DeskPieceRow, intent: CellIntent, next: string) => void;
-  save: (row: DeskPieceRow, intent: CellIntent, override?: string) => void;
+  saveRow: () => void;
+  cancelRow: () => void;
   toggle: (id: string) => void;
 };
 
-export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, save, toggle }: Props) {
+export function PiecesTableRow({ row, groups, trash, selected, valueOf, baseOf, dirtyIntents, edit, saveRow, cancelRow, toggle }: Props) {
+  const dirty = dirtyIntents.length > 0;
+  const statusNeedsConfirm = dirtyIntents.includes("status") && ["published", "hidden", "sold"].includes(valueOf(row, "status")) && valueOf(row, "status") !== baseOf(row, "status");
   return (
     <div className="desk-trow" role="row">
       <div className="desk-cell-check flex min-h-11 items-center" role="cell">
@@ -51,18 +57,43 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
             placeholder="Name this piece"
             aria-label={`Name of ${row.displayTitle}`}
             onChange={(e) => edit(row, "title", e.target.value)}
-            onBlur={() => save(row, "title")}
             onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
+              if (e.key === "Enter") {
+                e.preventDefault();
+                saveRow();
+              }
+              if (e.key === "Escape") cancelRow();
             }}
           />
           <Link
             className="inline-flex min-h-11 items-center text-sm text-tar-soft underline hover:text-tar"
             href={`${deskPath}/pieces/${row.id}`}
-            aria-label={`Edit ${row.displayTitle}`}
+            aria-label={`Full edit for ${row.displayTitle}`}
           >
-            Edit
+            Full edit
           </Link>
+          {dirty ? (
+            <span className="flex flex-wrap items-center gap-2" role="status" aria-label="Unsaved changes">
+              <span className="text-xs font-semibold text-sold">Not saved yet</span>
+              {statusNeedsConfirm ? (
+                <ConfirmSubmit
+                  className="btn btn-primary min-h-11 px-3 text-xs"
+                  message={`This will change the piece to “${valueOf(row, "status")}”. The change affects what visitors can see.`}
+                  confirmLabel="Save this change"
+                  onConfirm={saveRow}
+                >
+                  Save
+                </ConfirmSubmit>
+              ) : (
+                <button className="btn btn-primary min-h-11 px-3 text-xs" type="button" onClick={saveRow}>
+                  Save
+                </button>
+              )}
+              <button className="btn btn-quiet min-h-11 px-3 text-xs" type="button" onClick={cancelRow}>
+                Cancel
+              </button>
+            </span>
+          ) : null}
         </div>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-tar-soft">
           {!row.title.trim() ? <span className="text-xs">Shown as “{row.displayTitle}” until you name it</span> : null}
@@ -85,6 +116,7 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
         </p>
       </div>
       <div className="desk-cell-price min-w-0" role="cell">
+        <span className="desk-field-caption">Price in US dollars</span>
         <label className="sr-only" htmlFor={`price-${row.id}`}>
           {`Price for ${row.displayTitle}`}
         </label>
@@ -92,16 +124,20 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
           id={`price-${row.id}`}
           className="field min-h-12 w-full nums"
           inputMode="decimal"
-          placeholder="Ask"
+          placeholder="Price on inquiry"
           value={valueOf(row, "price")}
           onChange={(e) => edit(row, "price", e.target.value)}
-          onBlur={() => save(row, "price")}
           onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
+            if (e.key === "Enter") {
+              e.preventDefault();
+              saveRow();
+            }
+            if (e.key === "Escape") cancelRow();
           }}
         />
       </div>
       <div className="desk-cell-status min-w-0" role="cell">
+        <span className="desk-field-caption">Where it is</span>
         <label className="sr-only" htmlFor={`status-${row.id}`}>
           {`Status of ${row.displayTitle}`}
         </label>
@@ -109,10 +145,7 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
           id={`status-${row.id}`}
           className="field min-h-12 w-full"
           value={valueOf(row, "status")}
-          onChange={(e) => {
-            edit(row, "status", e.target.value);
-            save(row, "status", e.target.value);
-          }}
+          onChange={(e) => edit(row, "status", e.target.value)}
         >
           {STATUS_OPTIONS.map(([value, label]) => (
             <option key={value} value={value}>
@@ -129,10 +162,7 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
           id={`group-${row.id}`}
           className="field min-h-12"
           value={valueOf(row, "category")}
-          onChange={(e) => {
-            edit(row, "category", e.target.value);
-            save(row, "category", e.target.value);
-          }}
+          onChange={(e) => edit(row, "category", e.target.value)}
         >
           <option value="">No group</option>
           {groups.map((group) => (
@@ -161,23 +191,23 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
                 <form action={sellPiece}>
                   <input type="hidden" name="id" value={row.id} />
                   <input type="hidden" name="back" value="/pieces" />
-                  <button className="btn btn-quiet min-h-11 px-3 text-xs" type="submit">
+                  <ConfirmSubmit className="btn btn-quiet min-h-11 px-3 text-xs" message="This piece will be marked sold. Visitors can still see it, but they will know it is no longer available." confirmLabel="Mark sold">
                     Mark as sold
-                  </button>
+                  </ConfirmSubmit>
                 </form>
                 <form action={hidePiece}>
                   <input type="hidden" name="id" value={row.id} />
                   <input type="hidden" name="back" value="/pieces" />
-                  <button className="btn btn-quiet min-h-11 px-3 text-xs" type="submit">
+                  <ConfirmSubmit className="btn btn-quiet min-h-11 px-3 text-xs" message="This piece will come off the public site. You can put it back later." confirmLabel="Hide it">
                     Hide
-                  </button>
+                  </ConfirmSubmit>
                 </form>
                 <form action={publishPiece}>
                   <input type="hidden" name="id" value={row.id} />
                   <input type="hidden" name="back" value="/pieces" />
-                  <button className="btn btn-quiet min-h-11 px-3 text-xs" type="submit">
+                  <ConfirmSubmit className="btn btn-quiet min-h-11 px-3 text-xs" message="This piece will become visible to everyone on the public site." confirmLabel="Put it on the site">
                     Put on the site
-                  </button>
+                  </ConfirmSubmit>
                 </form>
                 <form action={draftPiece}>
                   <input type="hidden" name="id" value={row.id} />
@@ -216,15 +246,15 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, edit, sa
                 ) : null}
                 <form action={duplicatePiece}>
                   <input type="hidden" name="id" value={row.id} />
-                  <button className="btn btn-quiet min-h-11 px-3 text-xs" type="submit">
+                  <ConfirmSubmit className="btn btn-quiet min-h-11 px-3 text-xs" message="A private copy of this piece will be made as a draft. The original piece will not change." confirmLabel="Make a copy">
                     Duplicate
-                  </button>
+                  </ConfirmSubmit>
                 </form>
                 <form action={trashPiece}>
                   <input type="hidden" name="id" value={row.id} />
-                  <button className="btn btn-quiet min-h-11 px-3 text-xs" type="submit">
+                  <ConfirmSubmit className="btn btn-quiet min-h-11 px-3 text-xs" message="This piece will move to trash and come off the public site. It can be restored until trash is emptied." confirmLabel="Move to trash" danger>
                     Move to trash
-                  </button>
+                  </ConfirmSubmit>
                 </form>
               </span>
             </details>

@@ -1,10 +1,14 @@
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 import { connection } from "next/server";
+import { runScheduledBackup } from "@/lib/backup-job";
 import { dropBlobIfUnused } from "@/lib/blob-retention";
 import { getDb } from "@/lib/db";
 import { collectionProducts, enquiries, productImages, products, productVersions } from "@/lib/db/schema";
+import { sendOwnerEmail } from "@/lib/email";
 import { getSettings } from "@/lib/public-data";
+
+export const maxDuration = 300;
 
 export async function GET(request: Request) {
   await connection();
@@ -47,8 +51,29 @@ export async function GET(request: Request) {
     await db.delete(products).where(eq(products.id, product.id));
   }
 
+  let digest = "off";
+  if (settings.messageDigest) {
+    const waiting = await db.execute<{ count: number; oldest: string | null }>(sql`
+      select count(*)::int as count, min(created_at)::text as oldest
+      from enquiries
+      where status = 'new'
+    `);
+    const row = waiting.rows[0];
+    if (row?.count) {
+      const mailed = await sendOwnerEmail(
+        `${row.count} studio ${row.count === 1 ? "message is" : "messages are"} waiting`,
+        `${row.count} message${row.count === 1 ? "" : "s"} in the desk need an answer. Open ${process.env.SITE_URL ?? "https://megele.art"}/desk/messages when you are ready.`,
+      );
+      digest = mailed.sent ? "sent" : `not sent: ${mailed.reason}`;
+    } else {
+      digest = "none waiting";
+    }
+  }
+
+  const backup = await runScheduledBackup();
+
   revalidateTag("catalog", { expire: 0 });
   revalidateTag("studio", { expire: 0 });
   revalidateTag("settings", { expire: 0 });
-  return Response.json({ published: published.length, removed: trashed.length });
+  return Response.json({ published: published.length, removed: trashed.length, digest, backup });
 }

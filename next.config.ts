@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Search and social previews need complete metadata in the first HTML head.
+  htmlLimitedBots: /.*/,
   devIndicators: false,
   experimental: { agentUpgrade: "security" },
   images: {

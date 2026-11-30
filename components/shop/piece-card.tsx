@@ -64,7 +64,7 @@ export function PieceCard({
           ) : null}
           <span
             aria-hidden="true"
-            className="micro-label pointer-events-none absolute left-3 top-2.5 text-[0.68rem] text-tar/60"
+            className="micro-label pointer-events-none absolute left-3 top-2.5 text-xs text-tar/60"
           >
             REF. {refCode}
           </span>

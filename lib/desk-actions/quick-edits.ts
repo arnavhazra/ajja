@@ -4,7 +4,7 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { categories, productImages, products } from "../db/schema";
 import { isProvisionalSlug } from "../piece-title";
-import { aboutPieceSchema, inlineEditSchema } from "../schemas";
+import { aboutPieceSchema, inlineEditSchema, sprintPieceSchema } from "../schemas";
 import {
   actor,
   audit,
@@ -112,14 +112,23 @@ export async function saveAboutPiece(input: { id: string; title: string; categor
 
 export async function sprintSave(formData: FormData) {
   const session = await actor();
-  const id = String(formData.get("id") ?? "");
-  const title = String(formData.get("title") ?? "").trim().slice(0, 160);
-  const price = money(String(formData.get("price") ?? ""));
+  const parsed = sprintPieceSchema.safeParse({
+    id: formData.get("id"),
+    title: formData.get("title") ?? "",
+    price: formData.get("price") ?? "",
+    dimensions: formData.get("dimensions") ?? "",
+    medium: formData.get("medium") ?? "",
+    alt: formData.get("alt") ?? "",
+    imageId: formData.get("imageId") ?? "",
+  });
+  if (!parsed.success) return go("/review", "Check the piece details.");
+  const price = money(parsed.data.price);
   if (!price.ok) return go(`/review`, price.message);
   const db = getDb();
-  const [current] = await db.select().from(products).where(eq(products.id, id)).limit(1);
+  const [current] = await db.select().from(products).where(eq(products.id, parsed.data.id)).limit(1);
   if (!current) return go("/review", "That piece is not here.");
-  const undoId = await snapshot(id, "Sprint edit", session.email);
+  const undoId = await snapshot(parsed.data.id, "Guided completion", session.email);
+  const title = parsed.data.title.trim();
   let slug = current.slug;
   if (title && isProvisionalSlug(current.slug)) {
     const nextSlug = await uniqueSlug(title, current.id);
@@ -128,13 +137,29 @@ export async function sprintSave(formData: FormData) {
       slug = nextSlug;
     }
   }
+  const attributes = { ...((current.attributes ?? {}) as Record<string, string>) };
+  if (parsed.data.dimensions) {
+    attributes.dimensions = parsed.data.dimensions;
+    attributes.size = parsed.data.dimensions;
+  } else {
+    delete attributes.dimensions;
+    delete attributes.size;
+  }
+  if (parsed.data.medium) attributes.medium = parsed.data.medium;
+  else delete attributes.medium;
   await db
     .update(products)
-    .set({ title, priceMinor: price.value, slug, updatedAt: new Date() })
-    .where(eq(products.id, id));
-  await audit(session.userId, "Sprint edit", "product", id);
+    .set({ title, priceMinor: price.value, slug, attributes, updatedAt: new Date() })
+    .where(eq(products.id, parsed.data.id));
+  if (parsed.data.imageId) {
+    await db
+      .update(productImages)
+      .set({ alt: parsed.data.alt })
+      .where(and(eq(productImages.id, parsed.data.imageId), eq(productImages.productId, parsed.data.id)));
+  }
+  await audit(session.userId, "Guided completion", "product", parsed.data.id);
   refresh();
-  return go(`/review?skip=${id}`, "Saved.", undoId);
+  return go(`/review?skip=${parsed.data.id}`, "Saved.", undoId);
 }
 
 export async function toggleFeatured(formData: FormData) {

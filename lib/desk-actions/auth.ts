@@ -4,7 +4,10 @@ import { redirect } from "next/navigation";
 import { changePassword, requestCode, requireSession, signOut, verifyCode, verifyPassword, verifyStaff } from "../auth";
 import { deskPath } from "../desk-path";
 import { passwordChangeSchema, passwordSignInSchema } from "../schemas";
-import { go } from "./shared";
+import { getDb } from "../db";
+import { sessions } from "../db/schema";
+import { and, eq, ne } from "drizzle-orm";
+import { audit, go } from "./shared";
 
 export async function sendSignInCode(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
@@ -27,7 +30,7 @@ export async function completePasswordSignIn(formData: FormData) {
   const parsed = passwordSignInSchema.safeParse({ email: formData.get("email"), password: formData.get("password") });
   if (!parsed.success) return go("", parsed.error.issues[0]?.message ?? "Those details did not work.");
   const result = await verifyPassword(parsed.data.email, parsed.data.password);
-  if (!result.ok) return go("", result.message);
+  if (!result.ok) return go(`/?email=${encodeURIComponent(parsed.data.email)}`, result.message);
   redirect(deskPath);
 }
 
@@ -52,6 +55,17 @@ export async function completeStaffSignIn(formData: FormData) {
   );
   if (!result.ok) return go("/?staff=1", result.message);
   redirect(deskPath);
+}
+
+export async function signOutOtherDevices() {
+  const session = await requireSession();
+  if (!session.userId) return go("/account", "Please sign in again.");
+  const removed = await getDb()
+    .delete(sessions)
+    .where(and(eq(sessions.userId, session.userId), ne(sessions.id, session.id)))
+    .returning({ id: sessions.id });
+  await audit(session.userId, "Signed out other devices", "session", session.userId, { count: removed.length });
+  return go("/account", "Other devices signed out.");
 }
 
 export async function leaveDesk() {

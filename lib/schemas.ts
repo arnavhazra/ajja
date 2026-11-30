@@ -52,6 +52,16 @@ export const aboutPieceSchema = z.object({
   price: z.string().trim().max(20).default(""),
 });
 
+export const sprintPieceSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().trim().max(160).default(""),
+  price: z.string().trim().max(20).default(""),
+  dimensions: z.string().trim().max(160).default(""),
+  medium: z.string().trim().max(160).default(""),
+  alt: z.string().trim().max(300).default(""),
+  imageId: z.string().uuid().or(z.literal("")).default(""),
+});
+
 export const inlineEditSchema = z.object({
   id: z.string().uuid(),
   intent: z.enum(["title", "price", "status", "category"]),

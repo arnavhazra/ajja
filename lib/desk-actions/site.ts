@@ -108,7 +108,7 @@ export async function setEnquiryStatus(formData: FormData) {
   const session = await actor();
   const id = String(formData.get("id"));
   const status = String(formData.get("status"));
-  if (!["new", "replied", "closed"].includes(status)) return go("/messages", "Choose a status.");
+  if (!["new", "replied", "closed", "spam"].includes(status)) return go("/messages", "Choose a status.");
   await getDb().update(enquiries).set({ status }).where(eq(enquiries.id, id));
   await audit(session.userId, "Updated a message", "enquiry", id, { status });
   return go("/messages", "Message updated.");
@@ -119,11 +119,20 @@ export async function markEnquiries(formData: FormData) {
   const session = await actor();
   const ids = formData.getAll("id").map(String).filter(Boolean).slice(0, 200);
   const status = String(formData.get("status"));
-  if (!["new", "replied", "closed"].includes(status)) return go("/messages", "Choose a status.");
+  if (!["new", "replied", "closed", "spam"].includes(status)) return go("/messages", "Choose a status.");
   if (!ids.length) return go("/messages", "Nothing was ticked.");
   await getDb().update(enquiries).set({ status }).where(inArray(enquiries.id, ids));
   await audit(session.userId, "Updated messages", "enquiry", ids.join(","), { status, count: ids.length });
   return go("/messages", `${ids.length} messages updated.`);
+}
+
+
+export async function saveMessageDigest(formData: FormData) {
+  const session = await actor();
+  const current = await readSettings();
+  await writeSettings({ ...current, messageDigest: formData.get("enabled") === "on" });
+  await audit(session.userId, "Changed the message reminder", "settings", "shop");
+  return go("/messages", formData.get("enabled") === "on" ? "A daily reminder is on." : "The daily reminder is off.");
 }
 
 export async function saveRetention(formData: FormData) {

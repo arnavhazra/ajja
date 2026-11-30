@@ -55,6 +55,9 @@ jobs:
       - name: Unit Tests
         run: pnpm test
 
+      - name: Production dependency audit
+        run: pnpm audit --prod
+
       - name: Wait for the Neon proxy
         run: |
           for i in $(seq 1 60); do
@@ -209,9 +212,19 @@ jobs:
         run: pnpm dlx @lhci/cli@0.15.1 autorun
 
   e2e:
-    name: Playwright E2E
+    name: Playwright E2E (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            project: chromium-desktop
+          - browser: webkit
+            project: webkit-mobile
+          - browser: firefox
+            project: firefox-desktop
     services:
       postgres:
         image: postgres:18-alpine
@@ -250,14 +263,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright browsers
-        # PRs gate on Chromium only (fast); pushes to main run the full
-        # three-browser matrix for cross-browser parity.
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            pnpm exec playwright install --with-deps chromium
-          else
-            pnpm exec playwright install --with-deps chromium webkit firefox
-          fi
+        # Every PR runs the full three-browser matrix so browser-only regressions
+        # are caught before merge, not after main is already red.
+        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
 
       - name: Prepare blob mock certificates
         # Self-signed cert shared by e2e/blob-mock.mjs (Blob API stand-in on
@@ -316,11 +324,7 @@ jobs:
         run: |
           echo "::add-mask::${E2E_DATABASE_URL}"
           echo "::add-mask::${E2E_BLOB_READ_WRITE_TOKEN}"
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            pnpm exec playwright test --config playwright.prod.config.ts --project=chromium-desktop
-          else
-            pnpm exec playwright test --config playwright.prod.config.ts
-          fi
+          pnpm exec playwright test --config playwright.prod.config.ts --project=${{ matrix.project }}
         env:
           E2E_DATABASE_URL: "postgres://postgres:postgres@localhost:5432/main"
           E2E_SESSION_SECRET: "e2e-ci-session-secret-0123456789abcdef"
@@ -331,7 +335,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-artifacts
+          name: playwright-artifacts-${{ matrix.browser }}
           path: |
             test-results/
             screenshots/
