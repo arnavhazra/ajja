@@ -170,7 +170,6 @@ test("photo upload makes a private draft that publishes through review", async (
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
   await expect(page.getByText(/only you can see this/i)).toBeVisible();
   await page.getByRole("button", { name: "Show on site" }).click();
-  await page.getByRole("button", { name: "Put it on the site" }).click();
   await expect(page.getByRole("status")).toContainText("Put on the site");
   await page.goto("/category/all");
   await expect(page.getByText(uploadTitle).first()).toBeVisible();
