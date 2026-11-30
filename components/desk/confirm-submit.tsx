@@ -9,6 +9,7 @@ export function ConfirmSubmit({
   className,
   danger = false,
   onConfirm,
+  formAction,
 }: {
   children: React.ReactNode;
   confirmLabel?: string;
@@ -16,6 +17,7 @@ export function ConfirmSubmit({
   className?: string;
   danger?: boolean;
   onConfirm?: () => void;
+  formAction?: React.ButtonHTMLAttributes<HTMLButtonElement>["formAction"];
 }) {
   const [open, setOpen] = useState(false);
   const yesRef = useRef<HTMLButtonElement>(null);
@@ -36,8 +38,8 @@ export function ConfirmSubmit({
         {children}
       </button>
       {open ? (
-        <span className="fixed inset-0 z-50 grid place-items-center bg-tar/45 p-4" role="presentation" onClick={() => setOpen(false)}>
-          <span
+        <div className="fixed inset-0 z-50 grid place-items-center bg-tar/45 p-4" role="presentation" onClick={() => setOpen(false)}>
+          <div
             role="dialog"
             aria-modal="true"
             aria-label="Are you sure?"
@@ -51,6 +53,7 @@ export function ConfirmSubmit({
                 ref={yesRef}
                 className={danger ? "btn bg-sold text-wall" : "btn btn-primary"}
                 type={onConfirm ? "button" : "submit"}
+                formAction={formAction}
                 onClick={onConfirm ? () => { setOpen(false); onConfirm(); } : undefined}
               >
                 {confirmLabel}
@@ -59,8 +62,8 @@ export function ConfirmSubmit({
                 Cancel
               </button>
             </span>
-          </span>
-        </span>
+          </div>
+        </div>
       ) : null}
     </>
   );

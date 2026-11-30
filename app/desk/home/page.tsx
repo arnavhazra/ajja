@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ConfirmSubmit } from "@/components/desk/confirm-submit";
 import { PhotoChoice } from "@/components/desk/photo-choice";
 import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import { Flash, one } from "@/components/desk/flash";
@@ -229,9 +230,15 @@ async function HomeEditor({ searchParams }: { searchParams: Promise<Record<strin
               <button className="btn btn-secondary" type="submit">
                 Save quote
               </button>
-              <button className="btn btn-quiet" type="submit" formAction={removeTestimonial}>
+              <ConfirmSubmit
+                className="btn btn-quiet"
+                message="This quote will be removed from the site and the desk."
+                confirmLabel="Remove this quote"
+                danger
+                formAction={removeTestimonial}
+              >
                 Remove
-              </button>
+              </ConfirmSubmit>
             </div>
           </form>
         ))}

@@ -3,7 +3,9 @@ import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import { Flash, one } from "@/components/desk/flash";
 import { BackupCheck } from "@/components/desk/backup-check";
 import { ImportFile } from "@/components/desk/import-file";
+import { RestoreBackup } from "@/components/desk/restore-backup";
 import { requireDesk } from "@/lib/desk-data";
+import { list } from "@vercel/blob";
 import { getSettings } from "@/lib/public-data";
 
 export default function FilesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -18,6 +20,15 @@ async function Files({ searchParams }: { searchParams: Promise<Record<string, st
   await requireDesk();
   const params = await searchParams;
   const settings = await getSettings();
+  let backupBlobs: { pathname: string; uploadedAt: string; size: number }[] = [];
+  try {
+    const blobs = await list({ prefix: "backups/ajja-", limit: 30 });
+    backupBlobs = blobs.blobs
+      .filter((blob) => blob.pathname.endsWith(".zip.enc"))
+      .map((blob) => ({ pathname: blob.pathname, uploadedAt: blob.uploadedAt.toISOString(), size: blob.size }));
+  } catch {
+    backupBlobs = [];
+  }
   return (
     <main className="desk-page">
       <Flash note={one(params.note)} undo="" back="/files" />
@@ -40,6 +51,7 @@ async function Files({ searchParams }: { searchParams: Promise<Record<string, st
           Save a copy
         </a>
       </div>
+      <RestoreBackup backups={backupBlobs} />
       <BackupCheck />
       <ImportFile />
     </main>

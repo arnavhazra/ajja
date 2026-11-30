@@ -141,6 +141,8 @@ export function PiecesTable({
   };
 
   const applyBulk = () => {
+    const selectedText = bulkFormRef.current?.querySelector<HTMLSelectElement>("[name=action]")?.selectedOptions[0]?.textContent ?? "this change";
+    if (!window.confirm(`Apply “${selectedText}” to ${selected.size} selected ${selected.size === 1 ? "piece" : "pieces"}?`)) return;
     const fd = new FormData();
     for (const id of selected) fd.append("id", id);
     fd.append("action", bulkAction);
