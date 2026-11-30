@@ -76,11 +76,12 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
   }));
 
   const href = (extra: Record<string, string>) => {
+    const targetTrash = extra.trash != null ? extra.trash === "1" : trash;
     const merged = new URLSearchParams();
     for (const [key, value] of Object.entries({
       q: one(params.q),
       status: one(params.status),
-      need: one(params.need),
+      need: targetTrash ? "" : one(params.need),
       trash: trash ? "1" : "",
       ...extra,
     })) {
