@@ -129,7 +129,7 @@ export async function loadMessages(status?: string, q?: string) {
   const db = getDb();
   const pieceRows = productIds.length || slugTokens.length
     ? await db
-        .select({ id: products.id, slug: products.slug, title: products.title })
+        .select({ id: products.id, slug: products.slug, title: products.title, status: products.status, publishAt: products.publishAt, deletedAt: products.deletedAt })
         .from(products)
         .where(or(...[productIds.length ? inArray(products.id, productIds) : undefined, slugTokens.length ? inArray(products.slug, slugTokens) : undefined].filter((clause): clause is NonNullable<typeof clause> => Boolean(clause))))
     : [];
@@ -137,7 +137,17 @@ export async function loadMessages(status?: string, q?: string) {
   const imageRows = pieceIds.length
     ? await db.select({ productId: productImages.productId, url: productImages.url, alt: productImages.alt }).from(productImages).where(inArray(productImages.productId, pieceIds)).orderBy(asc(productImages.sortOrder))
     : [];
-  const pieces = new Map(pieceRows.map((piece) => [piece.id, { ...piece, image: imageRows.find((image) => image.productId === piece.id) ?? null }]));
+  const pieces = new Map(
+    pieceRows.map((piece) => {
+      const image = imageRows.find((item) => item.productId === piece.id) ?? null;
+      const isPublic = Boolean(image) && !piece.deletedAt && (
+        piece.status === "published" ||
+        piece.status === "sold" ||
+        (piece.status === "scheduled" && Boolean(piece.publishAt && piece.publishAt <= new Date()))
+      );
+      return [piece.id, { ...piece, image, isPublic }];
+    }),
+  );
   const piecesBySlug = new Map(pieceRows.map((piece) => [piece.slug, pieces.get(piece.id)]));
   return rows.map((row) => {
     const slugs = Array.from(new Set(Array.from(row.message.matchAll(/\/p\/([a-z0-9][a-z0-9-]*)/gi)).map((match) => match[1])));

@@ -5,6 +5,7 @@ import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import { Flash, one } from "@/components/desk/flash";
 import { markEnquiries, saveMessageDigest, saveRetention, setEnquiryStatus } from "@/lib/desk-actions/site";
 import { loadMessageCounts, loadMessages, requireDesk } from "@/lib/desk-data";
+import { deskPath } from "@/lib/desk-path";
 import { getSettings } from "@/lib/public-data";
 import { digits, whatsAppHref } from "@/lib/whatsapp";
 
@@ -16,11 +17,13 @@ export default function MessagesPage({ searchParams }: { searchParams: Promise<R
   );
 }
 
-function withoutPieceLinks(message: string) {
-  return message
-    .replace(/[ \t]*[—-]?[ \t]*\/p\/[a-z0-9][a-z0-9-]*/gi, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+function withoutReferencedPieceLinks(message: string, slugs: string[]) {
+  let body = message;
+  for (const slug of slugs) {
+    const escaped = slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    body = body.replace(new RegExp(`[ \\t]*[—-]?[ \\t]*(?:https?:\\/\\/[^\\s/]+)?\\/p\\/${escaped}(?![a-z0-9-])`, "gi"), "");
+  }
+  return body.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 async function Messages({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -58,7 +61,7 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
             <span className="field-label">Search</span>
             <input className="field" name="q" defaultValue={q} placeholder="Name, message, or contact" />
           </label>
-          {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
+          <input type="hidden" name="status" value={status} />
           <button className="btn btn-primary self-end" type="submit">
             Search
           </button>
@@ -87,7 +90,7 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
           const phone = digits(row.contact);
           const href = phone.length >= 10 ? whatsAppHref(phone, `Hello ${row.name}, this is ${settings.businessName}.`) : "";
           const email = row.contact.includes("@") ? row.contact.trim() : "";
-          const body = withoutPieceLinks(row.message);
+          const body = withoutReferencedPieceLinks(row.message, row.referencedPieces.map((piece) => piece.slug));
           return (
             <article key={row.id} className="grid gap-3 border-b border-line pb-5">
               <h2 className="flex items-center gap-2 text-2xl">
@@ -103,17 +106,17 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
               {row.referencedPieces.length ? (
                 <div className="grid gap-2" aria-label="Pieces asked about">
                   {row.referencedPieces.map((piece) => (
-                    <Link key={piece.id} className="desk-piece-ref" href={`/p/${piece.slug}`} target="_blank">
+                    <Link key={piece.id} className="desk-piece-ref" href={piece.isPublic ? `/p/${piece.slug}` : `${deskPath}/pieces/${piece.id}`} target={piece.isPublic ? "_blank" : undefined}>
                       {piece.image ? <Image src={piece.image.url} alt="" width={72} height={72} /> : <span className="grid size-18 place-items-center bg-wall-sink">No photo</span>}
                       <span>
                         <span className="block font-semibold">{piece.title.trim() || "Piece not named yet"}</span>
-                        <span className="text-tar-soft">Open the artwork ↗</span>
+                        <span className="text-tar-soft">{piece.isPublic ? "Open the artwork ↗" : "Open in the desk →"}</span>
                       </span>
                     </Link>
                   ))}
                 </div>
               ) : null}
-              <p className="desk-message-body">{body || row.message}</p>
+              {body ? <p className="desk-message-body">{body}</p> : null}
               {row.giftNote ? <p>Gift note: {row.giftNote}</p> : null}
               {row.quantity ? <p>Quantity: {row.quantity}</p> : null}
               {row.bulk ? <p>Asked about a bulk price.</p> : null}
