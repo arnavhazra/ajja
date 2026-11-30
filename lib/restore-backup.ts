@@ -149,7 +149,9 @@ export async function restoreBackupBytes(bytes: Uint8Array) {
   if (settingRows.length) writes.push(db.insert(siteSettings).values(settingRows as (typeof siteSettings.$inferInsert)[]) as never);
   if (redirectRows.length) writes.push(db.insert(redirects).values(redirectRows as (typeof redirects.$inferInsert)[]) as never);
   if (versionRows.length) writes.push(db.insert(productVersions).values(versionRows as (typeof productVersions.$inferInsert)[]) as never);
-  if (eventRows.length) writes.push(db.insert(events).values(eventRows as (typeof events.$inferInsert)[]) as never);
+  for (let start = 0; start < eventRows.length; start += 500) {
+    writes.push(db.insert(events).values(eventRows.slice(start, start + 500) as (typeof events.$inferInsert)[]) as never);
+  }
 
   await db.batch(writes as never);
   return {
