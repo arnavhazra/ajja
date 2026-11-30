@@ -68,7 +68,7 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, baseOf, 
           <Link
             className="inline-flex min-h-11 items-center text-sm text-tar-soft underline hover:text-tar"
             href={`${deskPath}/pieces/${row.id}`}
-            aria-label={`Open full editor for ${row.displayTitle}`}
+            aria-label={`Full edit for ${row.displayTitle}`}
           >
             Full edit
           </Link>

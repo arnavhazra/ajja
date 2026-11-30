@@ -114,7 +114,7 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   await page.getByRole("link", { name: "My pieces", exact: true }).click();
-  await page.getByRole("link", { name: `Open full editor for ${title}` }).click();
+  await page.getByRole("link", { name: `Full edit for ${title}` }).click();
   await expect(page.getByRole("heading", { name: "Edit this piece" })).toBeVisible();
   await page.getByLabel("Price in US dollars").fill("40");
   await page.getByRole("button", { name: "Save piece" }).click();
@@ -156,7 +156,7 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await expect(note).toContainText("Answered");
 
   await page.goto("/desk/pieces");
-  await page.getByRole("link", { name: `Open full editor for ${title}` }).click();
+  await page.getByRole("link", { name: `Full edit for ${title}` }).click();
   await expect(page.getByRole("heading", { name: "Edit this piece" })).toBeVisible();
   await page.getByRole("button", { name: "Hide" }).click();
   await page.getByRole("button", { name: "Hide it" }).click();
@@ -201,7 +201,7 @@ test("owner can trash, restore, import, crop, reorder, and empty old trash", asy
 
   // Trash and restore use the shared fixture piece, then leave it as a private draft.
   await page.goto("/desk/pieces");
-  await page.getByRole("link", { name: `Open full editor for ${title}` }).click();
+  await page.getByRole("link", { name: `Full edit for ${title}` }).click();
   await page.getByRole("button", { name: "Move to trash" }).first().click();
   await page.getByRole("button", { name: "Move to trash" }).last().click();
   await expect(page.getByRole("status")).toContainText("Moved to trash");
