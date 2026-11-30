@@ -12,9 +12,10 @@ const adminPassword = "e2e-desk-password-long";
 // Unique fixture ids — cleanup never keys on a generic name that could hit real data.
 const uploadTitle = "E2E Uploaded Draft";
 const bigUploadTitle = "E2E Big Upload";
+const deleteTitle = "E2E Delete Piece";
 const smallFile = "e2e-upload-small.jpg";
 const bigFile = "e2e-upload-big.jpg";
-const fixtureTitles = [title, uploadTitle, bigUploadTitle];
+const fixtureTitles = [title, uploadTitle, bigUploadTitle, deleteTitle];
 const fixtureFiles = [smallFile, bigFile];
 
 let smallPhoto: Buffer;
@@ -188,6 +189,59 @@ test("photo upload makes a private draft that publishes through review", async (
   await expect(page.getByRole("status")).toContainText("Put on the site");
   await page.goto("/category/all");
   await expect(page.getByText(uploadTitle).first()).toBeVisible();
+});
+
+test("owner can trash, restore, import, crop, reorder, and empty old trash", async ({ page }) => {
+  test.skip(!process.env.E2E_BLOB_READ_WRITE_TOKEN, "Needs E2E_BLOB_READ_WRITE_TOKEN for photo mutation coverage");
+  const sql = neon(process.env.DATABASE_URL ?? "");
+  await page.goto("/desk");
+  await page.getByLabel("Email").fill(adminEmail);
+  await page.getByLabel("Password").fill(adminPassword);
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  // Trash and restore use the shared fixture piece, then leave it as a private draft.
+  await page.goto("/desk/pieces");
+  await page.getByRole("link", { name: `Open full editor for ${title}` }).click();
+  await page.getByRole("button", { name: "Move to trash" }).first().click();
+  await page.getByRole("button", { name: "Move to trash" }).last().click();
+  await expect(page.getByRole("status")).toContainText("Moved to trash");
+  await page.goto("/desk/pieces?trash=1");
+  const trashRow = page.locator(".desk-trow").filter({ has: page.getByLabel(`Select ${title}`) });
+  await expect(trashRow).toBeVisible();
+  await trashRow.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByRole("status")).toContainText("Restored as a private draft");
+
+  // CSV import fills real owner-entered measurements without inventing catalog data.
+  await page.goto("/desk/files");
+  await page.getByLabel("Or paste the rows").fill(`slug,size\n${slug},24 × 36 inches`);
+  await page.getByRole("button", { name: "Bring these in" }).click();
+  await expect(page.getByRole("status")).toContainText("1 pieces updated");
+  const [imported] = await sql`select attributes->>'size' as size from products where slug = ${slug}`;
+  expect(imported.size).toBe("24 × 36 inches");
+
+  // Crop one photo and reorder it against a second attached copy in the isolated branch.
+  const [piece] = await sql`select id from products where slug = ${slug}`;
+  const [photo] = await sql`select id, url, width, height, blur_data from product_images where product_id = ${piece.id} order by sort_order limit 1`;
+  await sql`insert into product_images (product_id, url, width, height, blur_data, alt, sort_order)
+    values (${piece.id}, ${photo.url}, ${photo.width}, ${photo.height}, ${photo.blur_data}, ${`${title} detail`}, 1)
+    on conflict do nothing`;
+  await page.goto(`/desk/pieces/${piece.id}`);
+  await page.getByText("Trim photo edges (optional)").first().click();
+  await page.getByLabel("Left %").first().fill("10");
+  await page.getByLabel("Width %").first().fill("90");
+  await page.getByRole("button", { name: "Apply crop" }).first().click();
+  await expect(page.getByRole("status")).toContainText("Cropped a photo");
+  await page.getByRole("button", { name: "Move down" }).first().click();
+  await expect(page.getByRole("status")).toContainText("Photo order saved");
+
+  // Permanent deletion is exercised only on a fixture already aged past the retention window.
+  const [doomed] = await sql`insert into products (slug, title, status, deleted_at) values ('e2e-delete-piece', ${deleteTitle}, 'draft', now() - interval '31 days') returning id`;
+  await page.goto("/desk/pieces?trash=1");
+  await page.getByRole("button", { name: "Empty trash older than 30 days" }).click();
+  await page.getByRole("button", { name: "Remove them for good" }).click();
+  await expect(page.getByRole("status")).toContainText("Trash emptied");
+  const [{ count }] = await sql`select count(*)::int as count from products where id = ${doomed.id}`;
+  expect(count).toBe(0);
 });
 
 test("pages stay accessible", async ({ page }) => {
