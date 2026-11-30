@@ -202,6 +202,9 @@ test("owner can trash, restore, import, crop, reorder, and empty old trash", asy
   // Trash and restore use the shared fixture piece, then leave it as a private draft.
   await page.goto("/desk/pieces");
   await page.getByRole("link", { name: `Full edit for ${title}` }).click();
+  await page.getByRole("button", { name: "Mark sold" }).first().click();
+  await page.getByRole("button", { name: "Mark sold" }).last().click();
+  await expect(page.getByRole("status")).toContainText("Marked sold");
   await page.getByRole("button", { name: "Move to trash" }).first().click();
   await page.getByRole("button", { name: "Move to trash" }).last().click();
   await expect(page.getByRole("status")).toContainText("Moved to trash");
@@ -239,9 +242,10 @@ test("owner can trash, restore, import, crop, reorder, and empty old trash", asy
   await page.goto("/desk/pieces?trash=1");
   await page.getByRole("button", { name: "Empty trash older than 30 days" }).click();
   await page.getByRole("button", { name: "Remove them for good" }).click();
-  await expect(page.getByRole("status")).toContainText("Trash emptied");
+  await expect(page.getByRole("status")).toContainText("pieces removed for good");
   const [{ count }] = await sql`select count(*)::int as count from products where id = ${doomed.id}`;
   expect(count).toBe(0);
+  await sql`update products set status = 'published', deleted_at = null where slug = ${slug}`;
 });
 
 test("pages stay accessible", async ({ page }) => {
