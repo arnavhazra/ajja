@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DraftAboutForm } from "@/components/desk/draft-about-form";
 import { Flash, one } from "@/components/desk/flash";
+import { ConfirmSubmit } from "@/components/desk/confirm-submit";
 import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import { PhotoUpload } from "@/components/desk/upload";
 import { publishPiece } from "@/lib/desk-actions/pieces-status";
@@ -199,9 +200,11 @@ async function Review({
         <form action={publishPiece}>
           <input type="hidden" name="id" value={product.id} />
           <input type="hidden" name="back" value="/pieces" />
-          <button className="btn btn-primary" type="submit" disabled={!gate.ok}>
-            Show on site
-          </button>
+          <span className={gate.ok ? "" : "pointer-events-none opacity-45"}>
+            <ConfirmSubmit className="btn btn-primary" message="This piece will become visible to everyone on the public site." confirmLabel="Put it on the site">
+              Show on site
+            </ConfirmSubmit>
+          </span>
         </form>
         <Link className="btn btn-secondary" href={`${deskPath}/add?piece=${product.id}`}>
           Back to about
