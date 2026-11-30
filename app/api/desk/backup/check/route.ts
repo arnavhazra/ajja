@@ -29,9 +29,19 @@ export async function POST(request: Request) {
       bytes = decryptBackup(bytes, secret);
     }
 
-    const entries = unzipSync(bytes);
-    const totalBytes = Object.values(entries).reduce((sum, entry) => sum + entry.byteLength, 0);
-    if (totalBytes > MAX_UNZIPPED_BYTES) return Response.json({ ok: false, message: "That backup expands beyond the safe check limit." }, { status: 400 });
+    let originalBytes = 0;
+    let expandedTooFar = false;
+    const entries = unzipSync(bytes, {
+      filter: (entry) => {
+        originalBytes += entry.originalSize;
+        if (originalBytes > MAX_UNZIPPED_BYTES) {
+          expandedTooFar = true;
+          return false;
+        }
+        return true;
+      },
+    });
+    if (expandedTooFar) return Response.json({ ok: false, message: "That backup expands beyond the safe check limit." }, { status: 400 });
     if (!entries["data.json"]) return Response.json({ ok: false, message: "data.json is missing; this is not a shop backup." }, { status: 400 });
 
     const data = JSON.parse(strFromU8(entries["data.json"])) as Record<string, unknown>;
