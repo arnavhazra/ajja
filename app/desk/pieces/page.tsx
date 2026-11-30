@@ -9,7 +9,7 @@ import { loadDeskPieces, loadNeedCounts, requireDesk } from "@/lib/desk-data";
 import { deskPath } from "@/lib/desk-path";
 import { evaluatePieceReadiness } from "@/lib/piece-readiness";
 import { minorToDollars } from "@/lib/money";
-import { pieceTitle } from "@/lib/piece-title";
+import { displaySize, pieceTitle } from "@/lib/piece-title";
 import { getDb } from "@/lib/db";
 import { categories } from "@/lib/db/schema";
 import { asc } from "drizzle-orm";
@@ -67,7 +67,7 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
     status: row.status,
     featured: row.featured,
     price: minorToDollars(row.priceMinor),
-    dimensions: ((row.attributes?.size ?? row.attributes?.dimensions ?? "") as string).trim(),
+    dimensions: displaySize(row.attributes),
     categoryId: row.categoryId ?? "",
     ready: readiness.isReady,
     missing: readiness.missing,

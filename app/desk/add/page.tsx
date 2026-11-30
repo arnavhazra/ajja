@@ -11,7 +11,7 @@ import { loadDeskPiece, loadDeskPieces, requireDesk } from "@/lib/desk-data";
 import { deskPath } from "@/lib/desk-path";
 import { formatMoney } from "@/lib/money";
 import { canPublishPiece } from "@/lib/piece-readiness";
-import { pieceKind, pieceTitle } from "@/lib/piece-title";
+import { displaySize, pieceKind, pieceTitle } from "@/lib/piece-title";
 
 // after()-scheduled photo tidy can outlive the response; give it room.
 export const maxDuration = 120;
@@ -126,7 +126,7 @@ async function About({
           title: product.title,
           categoryId: product.categoryId ?? "",
           description: product.description,
-          dimensions: (product.attributes?.size ?? product.attributes?.dimensions ?? "").trim(),
+          dimensions: displaySize(product.attributes),
           price: product.priceMinor == null ? "" : String(product.priceMinor / 100),
         }}
         groups={groups.map((group) => ({ id: group.id, name: group.name }))}
