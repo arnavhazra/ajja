@@ -93,7 +93,7 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
       <Flash note={one(params.note)} undo={one(params.undo)} back="/pieces" />
       <div className="desk-lead">
         <h1 className="text-4xl">Pieces</h1>
-        <p className="desk-note">Edit names, prices, groups, or statuses here — changes save when you leave the field.</p>
+        <p className="desk-note">Edit names, prices, groups, or statuses here. Nothing changes until you choose Save.</p>
       </div>
       <nav className="flex flex-wrap gap-2" aria-label="Which pieces to show">
         {[

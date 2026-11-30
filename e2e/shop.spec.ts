@@ -200,7 +200,7 @@ test("owner can trash, restore, import, crop, reorder, and empty old trash", asy
   await page.getByRole("button", { name: "Sign in" }).click();
 
   // Trash and restore use the shared fixture piece, then leave it as a private draft.
-  await page.goto("/desk/pieces");
+  await page.goto(`/desk/pieces?q=${encodeURIComponent(title)}`);
   await page.getByRole("link", { name: `Full edit for ${title}` }).click();
   await page.getByRole("button", { name: "Mark sold" }).first().click();
   await page.getByRole("button", { name: "Mark sold" }).last().click();
@@ -208,7 +208,7 @@ test("owner can trash, restore, import, crop, reorder, and empty old trash", asy
   await page.getByRole("button", { name: "Move to trash" }).first().click();
   await page.getByRole("button", { name: "Move to trash" }).last().click();
   await expect(page.getByRole("status")).toContainText("Moved to trash");
-  await page.goto("/desk/pieces?trash=1");
+  await page.goto(`/desk/pieces?trash=1&q=${encodeURIComponent(title)}`);
   const trashRow = page.locator(".desk-trow").filter({ has: page.getByLabel(`Select ${title}`) });
   await expect(trashRow).toBeVisible();
   await trashRow.getByRole("button", { name: "Restore" }).click();
