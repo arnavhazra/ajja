@@ -7,7 +7,7 @@ import { getDb } from "./db";
 import { auditLog, enquiries, products } from "./db/schema";
 import { allowRate } from "./rate-limit";
 import { dayHash } from "./day-hash";
-import { getSettings } from "./public-data";
+import { sendOwnerEmail } from "./email";
 import { clientIp } from "./request-ip";
 
 export type EnquiryState = { ok: boolean; message: string; errors?: Record<string, string> };
@@ -72,29 +72,13 @@ export async function sendEnquiry(_state: EnquiryState, formData: FormData): Pro
   });
   await db.insert(auditLog).values({ action: "New message", entity: "enquiry", entityId: productId, meta: {} });
   try {
-    await notifyOwner(parsed.data.name, parsed.data.contact, parsed.data.message);
+    const mailed = await sendOwnerEmail(
+      `New message from ${parsed.data.name}`,
+      `${parsed.data.name}\n${parsed.data.contact}\n\n${parsed.data.message}`,
+    );
+    if (!mailed.sent) console.error("Owner email notification not sent", mailed.reason);
   } catch (error) {
     console.error("Owner email notification failed", error instanceof Error ? error.message : "unknown");
   }
   return { ok: true, message: "Message saved. The studio will read it." };
-}
-
-async function notifyOwner(name: string, contact: string, message: string) {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
-  if (!key || !from) return;
-  const settings = await getSettings();
-  const to = settings.email || process.env.OWNER_EMAIL;
-  if (!to) return;
-  await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    signal: AbortSignal.timeout(5000),
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from,
-      to,
-      subject: `New message from ${name}`,
-      text: `${name}\n${contact}\n\n${message}`,
-    }),
-  });
 }

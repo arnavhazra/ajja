@@ -29,8 +29,13 @@ export type ShopSettings = {
   instagram: string;
   facebook: string;
   enquiryRetentionDays: number;
+  messageDigest: boolean;
   copyNeedsApproval: boolean;
   lastBackupAt: string;
+  lastBackupKind: string;
+  lastBackupError: string;
+  lastBackupSize: number;
+  lastBackupLocation: string;
   policies: { buying: string; collection: string; returns: string };
   leadTime: string;
   holds: string;
@@ -72,8 +77,13 @@ export const defaultSettings: ShopSettings = {
   instagram: "",
   facebook: "",
   enquiryRetentionDays: 365,
+  messageDigest: true,
   copyNeedsApproval: true,
   lastBackupAt: "",
+  lastBackupKind: "",
+  lastBackupError: "",
+  lastBackupSize: 0,
+  lastBackupLocation: "",
   policies: {
     buying:
       "You ask first. I confirm the price and whether the piece is still here. Nothing is paid through this website.",

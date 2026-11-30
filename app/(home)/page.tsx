@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { JsonLd } from "@/components/json-ld";
 import { StudioIntro } from "@/components/shop/studio-intro";
 import { AcquisitionFaq } from "@/components/shop/acquisition-faq";
+import { AskChip } from "@/components/shop/ask-chip";
 import { CommissionForm } from "@/components/shop/commission-form";
 import { brand } from "@/lib/brand";
 import { buildIndex, coverForCategory, type IndexEntry } from "@/lib/category-index";
@@ -382,9 +383,7 @@ async function Home({
         </div>
       </section>
 
-      <a className="ask-chip no-print" href="#inquire">
-        ask →
-      </a>
+      <AskChip />
     </main>
   );
 }

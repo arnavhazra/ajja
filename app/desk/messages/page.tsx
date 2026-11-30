@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import { Flash, one } from "@/components/desk/flash";
-import { markEnquiries, saveRetention, setEnquiryStatus } from "@/lib/desk-actions/site";
+import { markEnquiries, saveMessageDigest, saveRetention, setEnquiryStatus } from "@/lib/desk-actions/site";
 import { loadMessages, requireDesk } from "@/lib/desk-data";
 import { getSettings } from "@/lib/public-data";
 import { digits, whatsAppHref } from "@/lib/whatsapp";
@@ -144,6 +144,18 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
           );
         })}
       </div>
+      <details className="hairline-box grid max-w-sm gap-2 p-4">
+        <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">Message reminder</summary>
+        <form action={saveMessageDigest} className="grid gap-2">
+          <label className="flex min-h-12 items-center gap-3">
+            <input type="checkbox" name="enabled" defaultChecked={settings.messageDigest} />
+            Email me once a day if messages are waiting
+          </label>
+          <button className="btn btn-secondary w-fit" type="submit">
+            Save reminder
+          </button>
+        </form>
+      </details>
       <details className="hairline-box grid max-w-sm gap-2 p-4">
         <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">Message cleanup setting</summary>
         <form action={saveRetention} className="grid gap-2">

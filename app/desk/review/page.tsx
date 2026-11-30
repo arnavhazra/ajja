@@ -24,8 +24,8 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
     <main className="desk-page">
       <Flash note={one(params.note)} undo={one(params.undo)} back="/review" />
       <div className="desk-lead">
-        <h1 className="text-4xl">Name &amp; price sprint</h1>
-        <p className="desk-note">One piece at a time. Name it, price it if you can, press Enter — the next one loads.</p>
+        <h1 className="text-4xl">Complete missing details</h1>
+        <p className="desk-note">One piece at a time. Fill only what you know; blank price still means people should ask.</p>
       </div>
       {item ? (
         <article className="desk-review grid gap-5">
@@ -69,6 +69,34 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
                 defaultValue={minorToDollars(item.product.priceMinor)}
                 inputMode="decimal"
                 placeholder="Leave blank if people should ask"
+              />
+            </label>
+            <input type="hidden" name="imageId" value={item.images[0]?.id ?? ""} />
+            <label className="grid gap-1">
+              <span className="field-label">Size</span>
+              <input
+                className="field text-lg"
+                name="dimensions"
+                defaultValue={item.product.attributes?.dimensions ?? item.product.attributes?.size ?? ""}
+                placeholder="Example: 18 × 24 inches"
+              />
+            </label>
+            <label className="grid gap-1">
+              <span className="field-label">Medium or material</span>
+              <input
+                className="field text-lg"
+                name="medium"
+                defaultValue={item.product.attributes?.medium ?? ""}
+                placeholder="Example: poured pigment on wood"
+              />
+            </label>
+            <label className="grid gap-1">
+              <span className="field-label">Photo description for blind visitors</span>
+              <textarea
+                className="field text-lg"
+                name="alt"
+                defaultValue={item.images[0]?.alt ?? ""}
+                placeholder="Say what is visible in the photograph"
               />
             </label>
             <div className="flex flex-wrap gap-2">

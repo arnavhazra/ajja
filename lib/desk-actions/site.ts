@@ -126,6 +126,15 @@ export async function markEnquiries(formData: FormData) {
   return go("/messages", `${ids.length} messages updated.`);
 }
 
+
+export async function saveMessageDigest(formData: FormData) {
+  const session = await actor();
+  const current = await readSettings();
+  await writeSettings({ ...current, messageDigest: formData.get("enabled") === "on" });
+  await audit(session.userId, "Changed the message reminder", "settings", "shop");
+  return go("/messages", formData.get("enabled") === "on" ? "A daily reminder is on." : "The daily reminder is off.");
+}
+
 export async function saveRetention(formData: FormData) {
   const session = await actor();
   const days = Math.min(3650, Math.max(30, Number(formData.get("days")) || 365));

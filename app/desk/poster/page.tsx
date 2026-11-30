@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Suspense } from "react";
 import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import QRCode from "qrcode";
-import { PrintButton } from "@/components/desk/print-button";
+import { PrintGate } from "@/components/desk/print-gate";
 import { loadPosterPieces, requireDesk } from "@/lib/desk-data";
 import { getSettings } from "@/lib/public-data";
 import { brand } from "@/lib/brand";
@@ -22,7 +22,7 @@ async function Poster() {
   const home = await QRCode.toDataURL(siteUrl(), { margin: 1, width: 480 });
   const stickers = await Promise.all(
     pieces.map(async (piece) => ({
-      title: piece.title.trim() || "Studio Study",
+      title: piece.title.trim() || "Name not written yet",
       src: await QRCode.toDataURL(`${siteUrl()}/p/${piece.slug}`, { margin: 1, width: 240 }),
     })),
   );
@@ -31,7 +31,7 @@ async function Poster() {
       <div className="desk-lead no-print">
         <h1 className="text-4xl">Poster</h1>
         <p className="desk-note">Print an A4 poster, or a sheet of stickers for pieces that are on the site.</p>
-        <PrintButton />
+        <PrintGate incompleteCount={pieces.filter((piece) => !piece.title.trim()).length} />
       </div>
       <section className="grid min-h-[70dvh] place-items-center gap-4 border border-line p-8">
         <p className="display text-5xl">{brand.name}</p>

@@ -20,6 +20,8 @@ describe("catalog helpers", () => {
       "Name",
       "Price",
       "Group",
+      "Size",
+      "Medium",
       "Photo description",
     ]);
   });

@@ -136,7 +136,7 @@ export async function loadReview(skip?: string) {
     .where(
       and(
         isNull(products.deletedAt),
-        sql`(trim(${products.title}) = '' or ${products.title} ilike 'title not written yet%' or ${products.priceMinor} is null)`,
+        sql`(trim(${products.title}) = '' or ${products.title} ilike 'title not written yet%' or ${products.priceMinor} is null or coalesce(${products.attributes}->>'dimensions', ${products.attributes}->>'size', '') = '' or coalesce(${products.attributes}->>'medium', '') = '')`,
       ),
     )
     .orderBy(asc(products.createdAt));

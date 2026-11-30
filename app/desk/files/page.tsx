@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import { Flash, one } from "@/components/desk/flash";
+import { BackupCheck } from "@/components/desk/backup-check";
 import { ImportFile } from "@/components/desk/import-file";
 import { requireDesk } from "@/lib/desk-data";
 import { getSettings } from "@/lib/public-data";
@@ -24,7 +25,13 @@ async function Files({ searchParams }: { searchParams: Promise<Record<string, st
         <h1 className="text-4xl">Files</h1>
         <p className="desk-note">Bring in names and prices from a spreadsheet. Save a copy of the words and the photographs.</p>
       </div>
-      <p>{settings.lastBackupAt ? `Last copy: ${settings.lastBackupAt.slice(0, 10)}.` : "No copy has been saved yet."}</p>
+      <section className="grid max-w-2xl gap-1 rounded border border-line bg-surface-low p-4" aria-label="Backup status">
+        <h2 className="text-2xl">Backup status</h2>
+        <p>{settings.lastBackupAt ? `Last copy: ${settings.lastBackupAt.slice(0, 10)} (${settings.lastBackupKind || "saved copy"}).` : "No copy has been saved yet."}</p>
+        {settings.lastBackupError ? <p className="text-sold">Last automatic copy problem: {settings.lastBackupError}</p> : null}
+        {settings.lastBackupSize ? <p className="desk-note">Copy size: {(settings.lastBackupSize / 1024 / 1024).toFixed(1)} MB.</p> : null}
+        <p className="desk-note">Automatic copies are encrypted before they leave the database. Keep a downloaded copy somewhere safe too.</p>
+      </section>
       <div className="flex flex-wrap gap-2">
         <a className="btn btn-secondary" href="/api/desk/export">
           Download the list
@@ -33,6 +40,7 @@ async function Files({ searchParams }: { searchParams: Promise<Record<string, st
           Save a copy
         </a>
       </div>
+      <BackupCheck />
       <ImportFile />
     </main>
   );

@@ -7,6 +7,7 @@ import { completePasswordSignIn, completeSignIn, completeStaffSignIn, sendSignIn
 import { loadDashboard } from "@/lib/desk-data";
 import { deskPath } from "@/lib/desk-path";
 import { getSession } from "@/lib/auth";
+import { checkSiteHealth } from "@/lib/health";
 import { brand } from "@/lib/brand";
 
 export default function DeskHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -74,7 +75,7 @@ async function Home({ searchParams }: { searchParams: Promise<Record<string, str
       </main>
     );
   }
-  const dash = await loadDashboard();
+  const [dash, health] = await Promise.all([loadDashboard(), checkSiteHealth()]);
   return (
     <main className="desk-page">
       <Flash note={note} undo={one(params.undo)} back="/" />
@@ -88,6 +89,13 @@ async function Home({ searchParams }: { searchParams: Promise<Record<string, str
           <p className="desk-note">Messages are still saved safely in the desk. Email alerts and password recovery will start after the site owner adds the email settings.</p>
         </section>
       ) : null}
+      <section className="rounded border border-line bg-surface-low p-4" aria-label="Site health">
+        <h2 className="text-2xl">Site health</h2>
+        <p className="desk-note">
+          Database: {health.checks.database === "ok" ? "working" : "needs attention"} · Photographs: {health.checks.storage === "ok" ? "working" : health.checks.storage === "down" ? "needs attention" : "not set up"} · Email: {health.checks.email === "configured" ? "set up" : "not set up"}
+        </p>
+        {!health.ok ? <p className="text-sold">Something important needs attention. The public site may not work correctly.</p> : null}
+      </section>
       <nav className="grid gap-3" aria-label="What would you like to do">
         <Link href={`${deskPath}/add`} className="desk-choice">
           <span className="display text-3xl">Add a piece</span>
