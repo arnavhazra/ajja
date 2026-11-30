@@ -118,10 +118,10 @@ export async function buildBackupZip({ includeMedia = true } = {}) {
         const currentIndex = cursor++;
         const item = imageEntries[currentIndex];
         if (!item) continue;
-        if (!isAllowedBlobUrl(item.url)) throw new Error("Image URL rejected: untrusted host or protocol.");
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 15_000);
         try {
+          if (!isAllowedBlobUrl(item.url)) throw new Error("Image URL rejected: untrusted host or protocol.");
           const response = await fetch(item.url, { signal: controller.signal });
           if (!response.ok || !response.body) throw new Error(`Blob fetch failed with status ${response.status}`);
           const reader = response.body.getReader();
@@ -153,6 +153,15 @@ export async function buildBackupZip({ includeMedia = true } = {}) {
             file: `images/${item.id}.webp`,
             bytes: buffer.byteLength,
             sha256: sha256(buffer),
+          });
+        } catch (error) {
+          mediaManifest.push({
+            id: item.id,
+            url: item.url,
+            file: null,
+            bytes: null,
+            sha256: null,
+            error: error instanceof Error ? error.message : "Photograph could not be copied.",
           });
         } finally {
           clearTimeout(timeout);
