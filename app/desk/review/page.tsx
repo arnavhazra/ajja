@@ -77,7 +77,7 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
               <input
                 className="field text-lg"
                 name="dimensions"
-                defaultValue={item.product.attributes?.size ?? item.product.attributes?.dimensions ?? ""}
+                defaultValue={(item.product.attributes?.size ?? "").trim() || (item.product.attributes?.dimensions ?? "")}
                 placeholder="Example: 18 × 24 inches"
               />
             </label>
