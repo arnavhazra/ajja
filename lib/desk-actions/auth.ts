@@ -7,7 +7,7 @@ import { passwordChangeSchema, passwordSignInSchema } from "../schemas";
 import { getDb } from "../db";
 import { sessions } from "../db/schema";
 import { and, eq, ne } from "drizzle-orm";
-import { go } from "./shared";
+import { audit, go } from "./shared";
 
 export async function sendSignInCode(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim();
@@ -60,7 +60,11 @@ export async function completeStaffSignIn(formData: FormData) {
 export async function signOutOtherDevices() {
   const session = await requireSession();
   if (!session.userId) return go("/account", "Please sign in again.");
-  await getDb().delete(sessions).where(and(eq(sessions.userId, session.userId), ne(sessions.id, session.id)));
+  const removed = await getDb()
+    .delete(sessions)
+    .where(and(eq(sessions.userId, session.userId), ne(sessions.id, session.id)))
+    .returning({ id: sessions.id });
+  await audit(session.userId, "Signed out other devices", "session", session.userId, { count: removed.length });
   return go("/account", "Other devices signed out.");
 }
 
