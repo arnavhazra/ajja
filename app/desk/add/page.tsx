@@ -200,11 +200,14 @@ async function Review({
         <form action={publishPiece}>
           <input type="hidden" name="id" value={product.id} />
           <input type="hidden" name="back" value="/pieces" />
-          <span className={gate.ok ? "" : "pointer-events-none opacity-45"}>
-            <ConfirmSubmit className="btn btn-primary" message="This piece will become visible to everyone on the public site." confirmLabel="Put it on the site">
-              Show on site
-            </ConfirmSubmit>
-          </span>
+          <ConfirmSubmit
+            className={`btn btn-primary${gate.ok ? "" : " opacity-45"}`}
+            message="This piece will become visible to everyone on the public site."
+            confirmLabel="Put it on the site"
+            disabled={!gate.ok}
+          >
+            Show on site
+          </ConfirmSubmit>
         </form>
         <Link className="btn btn-secondary" href={`${deskPath}/add?piece=${product.id}`}>
           Back to about

@@ -10,6 +10,7 @@ export function ConfirmSubmit({
   danger = false,
   onConfirm,
   formAction,
+  disabled = false,
 }: {
   children: React.ReactNode;
   confirmLabel?: string;
@@ -18,6 +19,7 @@ export function ConfirmSubmit({
   danger?: boolean;
   onConfirm?: () => void;
   formAction?: React.ButtonHTMLAttributes<HTMLButtonElement>["formAction"];
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const yesRef = useRef<HTMLButtonElement>(null);
@@ -34,7 +36,7 @@ export function ConfirmSubmit({
 
   return (
     <>
-      <button className={className} type="button" onClick={() => setOpen(true)}>
+      <button className={className} type="button" disabled={disabled} onClick={() => setOpen(true)}>
         {children}
       </button>
       {open ? (
