@@ -6,6 +6,7 @@ export type DeskPieceRow = {
   status: string;
   featured: boolean;
   price: string;
+  dimensions: string;
   categoryId: string;
   ready: boolean;
   missing: string[];

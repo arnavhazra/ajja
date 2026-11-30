@@ -24,6 +24,9 @@ async function Account({ searchParams }: { searchParams: Promise<Record<string, 
         .where(and(eq(sessions.userId, session.userId), gt(sessions.expiresAt, new Date())))
         .orderBy(desc(sessions.createdAt))
     : [];
+  const riskyEnvNames = ["DEV_ADMIN_EMAIL", "DEV_ADMIN_PASSWORD", "DEV_ADMIN_TOTP_SECRET", "E2E_DESK_EMAIL"].filter((name) => Boolean(process.env[name]));
+  const productionRisk = process.env.VERCEL_ENV === "production" && riskyEnvNames.length > 0;
+  const cleanupCommand = riskyEnvNames.map((name) => `vercel env rm ${name} production --yes`).join(" && ");
   return (
     <main className="desk-page max-w-xl">
       <Flash note={one(params.note)} undo="" back="/account" />
@@ -31,6 +34,14 @@ async function Account({ searchParams }: { searchParams: Promise<Record<string, 
         <h1 className="text-4xl">Account</h1>
         <p className="desk-note">Signed in as {session.email}.</p>
       </div>
+      {productionRisk ? (
+        <section className="grid gap-3 rounded border border-warn bg-surface-low p-4" aria-label="Security cleanup needed">
+          <h2 className="text-2xl">Technician sign-in is still switched on</h2>
+          <p className="desk-note">This production site still has technician or test sign-in settings. After you confirm your own password sign-in works, remove them in Vercel with this one line:</p>
+          <code className="block overflow-x-auto border border-line bg-wall p-3 text-sm">{cleanupCommand}</code>
+          <p className="desk-note">Only setting names are shown here — never secret values.</p>
+        </section>
+      ) : null}
       <form action={leaveDesk}>
         <button className="btn btn-secondary" type="submit">
           Sign out

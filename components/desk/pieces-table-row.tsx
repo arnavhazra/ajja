@@ -47,9 +47,10 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, baseOf, 
         </label>
       </div>
       <Link className="desk-thumb desk-cell-thumb" href={`${deskPath}/pieces/${row.id}`} tabIndex={-1} aria-hidden="true" role="cell">
-        {row.imageUrl ? <Image src={row.imageUrl} alt="" width={128} height={128} sizes="52px" /> : <span>No photo</span>}
+        {row.imageUrl ? <Image src={row.imageUrl} alt="" width={128} height={128} sizes="80px" /> : <span>No photo</span>}
       </Link>
       <div className="desk-cell-main min-w-0" role="cell">
+        <span className="desk-field-caption">Title</span>
         <div className="flex flex-wrap items-center gap-2">
           <input
             className="field min-h-12 min-w-0 flex-1 text-base font-semibold"
@@ -95,8 +96,12 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, baseOf, 
             </span>
           ) : null}
         </div>
-        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-tar-soft">
-          {!row.title.trim() ? <span className="text-xs">Shown as “{row.displayTitle}” until you name it</span> : null}
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <p className="desk-kv min-w-36">
+            <span>Dimensions</span>
+            <strong className={row.dimensions ? "font-medium text-tar" : "font-medium text-sold"}>{row.dimensions || "Not written yet"}</strong>
+          </p>
+          {!row.title.trim() ? <span className="text-tar-soft">Shown as “{row.displayTitle}” until you name it</span> : null}
           {row.featured ? <span className="desk-pill">Featured</span> : null}
           {!row.ready ? (
             <span className="desk-pill text-xs" data-tone="warn">
@@ -113,7 +118,7 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, baseOf, 
               view live ↗
             </a>
           ) : null}
-        </p>
+        </div>
       </div>
       <div className="desk-cell-price min-w-0" role="cell">
         <span className="desk-field-caption">Price in US dollars</span>
@@ -137,7 +142,7 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, baseOf, 
         />
       </div>
       <div className="desk-cell-status min-w-0" role="cell">
-        <span className="desk-field-caption">Where it is</span>
+        <span className="desk-field-caption">Status</span>
         <label className="sr-only" htmlFor={`status-${row.id}`}>
           {`Status of ${row.displayTitle}`}
         </label>

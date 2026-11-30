@@ -1,0 +1,24 @@
+name: Production smoke
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    name: Smoke-check megele.art after deploy
+    runs-on: ubuntu-latest
+    # Vercel creates a production deployment for pushes to main; this job runs
+    # only after that deployment reports success, so it cannot approve a stale deploy.
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'production')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run non-destructive production smoke checks
+        run: node scripts/smoke-production.mjs https://megele.art

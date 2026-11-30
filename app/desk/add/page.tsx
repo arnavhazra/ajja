@@ -126,6 +126,7 @@ async function About({
           title: product.title,
           categoryId: product.categoryId ?? "",
           description: product.description,
+          dimensions: (product.attributes?.size ?? product.attributes?.dimensions ?? "").trim(),
           price: product.priceMinor == null ? "" : String(product.priceMinor / 100),
         }}
         groups={groups.map((group) => ({ id: group.id, name: group.name }))}

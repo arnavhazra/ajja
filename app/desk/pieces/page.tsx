@@ -67,6 +67,7 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
     status: row.status,
     featured: row.featured,
     price: minorToDollars(row.priceMinor),
+    dimensions: ((row.attributes?.size ?? row.attributes?.dimensions ?? "") as string).trim(),
     categoryId: row.categoryId ?? "",
     ready: readiness.isReady,
     missing: readiness.missing,

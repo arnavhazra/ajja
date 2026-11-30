@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveAboutPiece } from "@/lib/desk-actions/quick-edits";
 
-type Draft = { id: string; title: string; categoryId: string; description: string; price: string };
+type Draft = { id: string; title: string; categoryId: string; description: string; dimensions: string; price: string };
 type Group = { id: string; name: string };
 type Intent = "continue" | "leave";
 
@@ -40,6 +40,7 @@ export function DraftAboutForm({
         title: String(data.get("title") ?? ""),
         categoryId: String(data.get("categoryId") ?? ""),
         description: String(data.get("description") ?? ""),
+        dimensions: String(data.get("dimensions") ?? ""),
         price: String(data.get("price") ?? ""),
       });
       if (result.ok) {
@@ -81,6 +82,11 @@ export function DraftAboutForm({
             </option>
           ))}
         </select>
+      </label>
+      <label className="grid gap-1">
+        Dimensions / size
+        <input className="field" name="dimensions" defaultValue={piece.dimensions} placeholder="Example: 18 × 24 inches" maxLength={160} />
+        <span className="desk-note text-sm">Write the real size if you know it. Leave it blank if you do not.</span>
       </label>
       <label className="grid gap-1">
         Words about this piece (optional)

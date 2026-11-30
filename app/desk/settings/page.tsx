@@ -25,7 +25,7 @@ async function Settings() {
     {
       title: "Pieces",
       links: [
-        ["/review", "Name & price sprint", "Finish drafts one piece at a time."],
+        ["/review", "Finish naming & pricing", "Complete real names, sizes, prices, and photo descriptions one piece at a time."],
         ["/groups", "Groups", "Labels like Paintings or Woodwork, plus hand-picked collections."],
       ],
     },

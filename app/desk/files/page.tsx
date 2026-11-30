@@ -38,7 +38,12 @@ async function Files({ searchParams }: { searchParams: Promise<Record<string, st
       </div>
       <section className="grid max-w-2xl gap-1 rounded border border-line bg-surface-low p-4" aria-label="Backup status">
         <h2 className="text-2xl">Backup status</h2>
-        <p>{settings.lastBackupAt ? `Last copy: ${settings.lastBackupAt.slice(0, 10)} (${settings.lastBackupKind || "saved copy"}).` : "No copy has been saved yet."}</p>
+        <p>{settings.lastBackupAt ? `Last copy: ${settings.lastBackupAt.slice(0, 10)} (${settings.lastBackupKind || "saved copy"}).` : "No copy has been saved yet — waiting for first copy."}</p>
+        {!settings.lastBackupAt ? (
+          <a className="btn btn-primary mt-2 w-fit" href="/api/desk/backup">
+            Save first backup copy now
+          </a>
+        ) : null}
         {settings.lastBackupError ? <p className="text-sold">Last automatic copy problem: {settings.lastBackupError}</p> : null}
         {settings.lastBackupSize ? <p className="desk-note">Copy size: {(settings.lastBackupSize / 1024 / 1024).toFixed(1)} MB.</p> : null}
         <p className="desk-note">Automatic copies are encrypted before they leave the database. Keep a downloaded copy somewhere safe too.</p>

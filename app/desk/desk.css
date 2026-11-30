@@ -30,18 +30,37 @@
 }
 
 .desk-choice {
+  position: relative;
   display: grid;
   gap: 0.4rem;
   border: 1px solid var(--line-strong);
   background: var(--wall);
-  padding: 1.4rem 1.5rem;
+  padding: 1.4rem 4.25rem 1.4rem 1.5rem;
   color: inherit;
   text-decoration: none;
-  transition: background-color 160ms ease-out, border-color 160ms ease-out;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.desk-choice::after {
+  content: "→";
+  position: absolute;
+  top: 50%;
+  right: 1.35rem;
+  color: var(--sap);
+  font-size: 2rem;
+  line-height: 1;
+  transform: translateY(-50%);
+  transition: transform 160ms ease-out;
 }
 
 .desk-choice:hover {
   background: var(--wall-deep);
+  border-color: var(--tar-soft);
+  box-shadow: 0 10px 28px rgba(36, 27, 19, 0.1);
+}
+
+.desk-choice:hover::after {
+  transform: translate(0.25rem, -50%);
 }
 
 .desk-choice-note {
@@ -286,10 +305,6 @@
     line-height: 1.1;
   }
 
-  .desk-note {
-    padding: 0.65rem 0.9rem;
-  }
-
   .desk-page nav .desk-link,
   .desk-page nav .btn {
     padding-right: 0.75rem;
@@ -494,6 +509,14 @@
 .desk-note {
   max-width: 68ch;
   margin: 0;
+  color: var(--tar-soft);
+}
+
+/* Static instruction copy stays unboxed. This surface is only for live
+   status, feedback, or collapsible controls — never ordinary helper text. */
+.desk-note-box {
+  max-width: 68ch;
+  margin: 0;
   padding: 0.85rem 1.1rem;
   background: var(--wall-deep);
   border: 1px solid var(--line);
@@ -550,14 +573,14 @@
 
 .desk-trow {
   display: grid;
-  grid-template-columns: 2rem 3.25rem minmax(0, 1fr);
+  grid-template-columns: 2rem 5rem minmax(0, 1fr);
   grid-template-areas:
     "check thumb main"
     "price price status"
     "tail tail tail";
   align-items: center;
-  gap: 0.45rem 0.75rem;
-  padding: 0.75rem 0;
+  gap: 0.8rem 1rem;
+  padding: 1.15rem 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -567,8 +590,8 @@
 .desk-cell-price { grid-area: price; min-width: 0; }
 .desk-cell-status { grid-area: status; min-width: 0; }
 .desk-trow .desk-thumb {
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 5rem;
+  height: 5rem;
 }
 
 .desk-trow > .desk-trow-tail {
@@ -582,9 +605,9 @@
 @media (min-width: 64rem) {
   .desk-thead {
     display: grid;
-    grid-template-columns: 2rem 3.25rem minmax(0, 1.4fr) 8.5rem 10rem minmax(0, 1fr);
-    gap: 0 0.9rem;
-    padding: 0.5rem 0;
+    grid-template-columns: 2rem 5rem minmax(0, 1.4fr) 9.5rem 10.5rem minmax(0, 1fr);
+    gap: 0 1rem;
+    padding: 0.65rem 0;
     border-bottom: 1px solid var(--line-strong);
     color: var(--tar-soft);
     font-size: 0.8rem;
@@ -596,10 +619,10 @@
   }
 
   .desk-trow {
-    grid-template-columns: 2rem 3.25rem minmax(0, 1.4fr) 8.5rem 10rem minmax(0, 1fr);
+    grid-template-columns: 2rem 5rem minmax(0, 1.4fr) 9.5rem 10.5rem minmax(0, 1fr);
     grid-template-areas: "check thumb main price status tail";
-    gap: 0 0.9rem;
-    padding: 0.4rem 0;
+    gap: 0 1rem;
+    padding: 1rem 0;
   }
 
   .desk-trow > .desk-trow-tail {
@@ -743,6 +766,101 @@
 
 .desk-fold > div {
   padding: 0.35rem 0 1.25rem;
+}
+
+@keyframes desk-fold-open {
+  from { opacity: 0.35; transform: translateY(-0.35rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.desk-fold[open] > div {
+  animation: desk-fold-open 220ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-fold[open] > div {
+    animation: none;
+  }
+}
+
+.desk-message-tab {
+  display: inline-flex;
+  min-height: 56px;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0 1rem;
+  color: var(--tar-soft);
+  text-decoration: none;
+  transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out;
+}
+
+.desk-message-tab:hover {
+  background: var(--wall-deep);
+  color: var(--tar);
+}
+
+.desk-message-tab[aria-current="page"] {
+  background: var(--tar);
+  border-color: var(--tar);
+  color: var(--wall);
+  font-weight: 700;
+}
+
+.desk-message-body {
+  white-space: pre-line;
+}
+
+.desk-piece-ref {
+  display: flex;
+  max-width: 34rem;
+  min-height: 5.5rem;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid var(--line-strong);
+  background: var(--wall);
+  padding: 0.65rem 1rem 0.65rem 0.65rem;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out;
+}
+
+.desk-piece-ref:hover {
+  background: var(--wall-deep);
+  border-color: var(--tar-soft);
+}
+
+.desk-piece-ref img {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: 0 0 auto;
+  object-fit: cover;
+  background: var(--wall-sink);
+}
+
+.desk-kv {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.desk-kv span:first-child {
+  color: var(--tar-soft);
+  font-size: 1rem;
+}
+
+@keyframes desk-toast-in {
+  from { opacity: 0; transform: translate(-50%, 0.65rem); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.desk-toast {
+  animation: desk-toast-in 220ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-toast {
+    animation: none;
+  }
 }
 
 .desk-photo-picker {
@@ -893,14 +1011,35 @@
 }
 
 .desk-setting-link {
+  position: relative;
   display: grid;
-  min-height: 56px;
+  min-height: 72px;
   align-content: center;
   gap: 0.15rem;
-  padding: 0.55rem 0;
+  padding: 0.75rem 3rem 0.75rem 0.25rem;
   border-bottom: 1px solid var(--line);
   color: inherit;
   text-decoration: none;
+  transition: background-color 160ms ease-out;
+}
+
+.desk-setting-link::after {
+  content: "→";
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  color: var(--sap);
+  font-size: 1.75rem;
+  transform: translateY(-50%);
+  transition: transform 160ms ease-out;
+}
+
+.desk-setting-link:hover {
+  background: color-mix(in oklab, var(--wall-deep) 48%, transparent);
+}
+
+.desk-setting-link:hover::after {
+  transform: translate(0.2rem, -50%);
 }
 
 .desk-setting-link span {

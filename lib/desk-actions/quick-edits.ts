@@ -66,7 +66,7 @@ export async function saveInlineField(input: { id: string; intent: string; value
  * The "About this piece" stage of the add flow. Writes only the fields that
  * stage owns — photo, status, and every other column stay exactly as they are.
  */
-export async function saveAboutPiece(input: { id: string; title: string; categoryId: string; description: string; price: string }) {
+export async function saveAboutPiece(input: { id: string; title: string; categoryId: string; description: string; dimensions: string; price: string }) {
   "use server";
   const session = await actor();
   const parsed = aboutPieceSchema.safeParse(input);
@@ -94,6 +94,14 @@ export async function saveAboutPiece(input: { id: string; title: string; categor
       slug = nextSlug;
     }
   }
+  const attributes = { ...((current.attributes ?? {}) as Record<string, string>) };
+  if (parsed.data.dimensions) {
+    attributes.dimensions = parsed.data.dimensions;
+    attributes.size = parsed.data.dimensions;
+  } else {
+    delete attributes.dimensions;
+    delete attributes.size;
+  }
   await db
     .update(products)
     .set({
@@ -101,6 +109,7 @@ export async function saveAboutPiece(input: { id: string; title: string; categor
       slug,
       categoryId: parsed.data.categoryId || null,
       description: parsed.data.description,
+      attributes,
       priceMinor: price.value,
       updatedAt: new Date(),
     })

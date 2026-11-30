@@ -94,8 +94,21 @@ async function Home({ searchParams }: { searchParams: Promise<Record<string, str
         <p className="desk-note">
           Database: {health.checks.database === "ok" ? "working" : "needs attention"} · Photographs: {health.checks.storage === "ok" ? "working" : health.checks.storage === "down" ? "needs attention" : "not set up"} · Email: {health.checks.email === "configured" ? "set up" : "not set up"} · Backup: {health.checks.backup === "ok" ? "working" : health.checks.backup === "failed" ? "needs attention" : "waiting for first copy"}
         </p>
+        {health.checks.backup === "never_run" ? (
+          <a className="btn btn-primary w-fit" href="/api/desk/backup">
+            Save first backup copy now
+          </a>
+        ) : null}
         {!health.ok ? <p className="text-sold">Something important needs attention. The public site may not work correctly.</p> : null}
       </section>
+      {dash.sprint ? (
+        <Link href={`${deskPath}/review`} className="desk-choice border-sap" aria-label={`Finish naming and pricing ${dash.sprint} pieces`}>
+          <span className="display text-3xl">Finish naming &amp; pricing your pieces</span>
+          <span className="desk-choice-note">
+            {dash.sprint} {dash.sprint === 1 ? "piece needs" : "pieces need"} a real name, price, or size. Nothing is filled in for you.
+          </span>
+        </Link>
+      ) : null}
       <nav className="grid gap-3" aria-label="What would you like to do">
         <Link href={`${deskPath}/add`} className="desk-choice">
           <span className="display text-3xl">Add a piece</span>

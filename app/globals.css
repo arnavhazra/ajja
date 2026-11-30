@@ -256,7 +256,7 @@ img {
   font-weight: 700;
   border-radius: 2px;
   cursor: pointer;
-  transition: all 0.22s var(--ease-out);
+  transition: background-color 0.22s var(--ease-out), color 0.22s var(--ease-out), border-color 0.22s var(--ease-out), opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), filter 0.22s var(--ease-out);
   white-space: nowrap;
 }
 .btn-primary {
@@ -585,24 +585,78 @@ section[id] { scroll-margin-top: 78px; }
 }
 
 /* ---------- Entry reveal ---------- */
-/* Subtle vertical settle on scroll using CSS view() timeline. Keeps opacity
-   at 1 so tall sections, anchor jumps, print, and full-page captures never
-   strand content invisible. Reduced motion disables it cleanly. */
+/* Museum-quiet opacity + translate reveal. The 0% state remains partly visible
+   so unsupported browsers, anchor jumps, print, and full-page captures never
+   strand content invisible; reduced motion collapses it below. */
 @keyframes reveal-rise {
-  from { transform: translateY(12px); }
-  to { transform: translateY(0); }
+  0% { opacity: 0.38; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     [data-reveal] {
-      animation: reveal-rise 0.5s var(--ease-out) both;
+      animation: reveal-rise 0.42s var(--ease-out) both;
       animation-timeline: view();
-      animation-range: entry 0% entry 30%;
+      animation-range: entry 0% entry 28%;
     }
   }
 }
 
 [data-reveal] { opacity: 1; transform: none; clip-path: none; }
+
+/* Artwork cards enter as a list when filtering changes the wall. Existing
+   nodes keep their layout; only newly mounted cards run this bounded fade. */
+@keyframes wall-card-enter {
+  from { opacity: 0.35; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wall > article {
+    animation: wall-card-enter 320ms var(--ease-out) both;
+    animation-delay: var(--reveal-delay, 0ms);
+  }
+}
+
+.art-card-link {
+  transition: border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out), background-color 220ms var(--ease-out);
+}
+.art-card-link:hover {
+  box-shadow: 0 18px 38px -28px rgba(36, 27, 19, 0.52);
+}
+.art-card-link:active img {
+  transform: scale(0.995);
+}
+
+@keyframes drawer-panel-in {
+  from { opacity: 0.4; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes drawer-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes drawer-panel-out {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0.4; transform: translateX(24px); }
+}
+@keyframes drawer-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folio-drawer-panel { animation: drawer-panel-in 260ms var(--ease-out); }
+  .folio-drawer-backdrop { animation: drawer-backdrop-in 200ms ease-out; }
+  .folio-drawer-panel.is-closing { animation: drawer-panel-out 170ms ease-in both; }
+  .folio-drawer-backdrop.is-closing { animation: drawer-backdrop-out 170ms ease-in both; }
+}
+
+@keyframes dialog-in {
+  from { opacity: 0.35; transform: scale(0.992); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: dialog-in 220ms var(--ease-out); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,
