@@ -12,7 +12,6 @@ export type SiteHealth = {
     storage: "ok" | "down" | "not_configured";
     email: "configured" | "not_configured";
     backup: "ok" | "failed" | "never_run";
-    backupError?: string;
   };
 };
 
@@ -54,7 +53,6 @@ export async function checkSiteHealth(): Promise<SiteHealth> {
       storage,
       email,
       backup,
-      ...(lastBackupError ? { backupError: lastBackupError } : {}),
     },
   };
 }

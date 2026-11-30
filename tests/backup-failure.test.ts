@@ -63,6 +63,5 @@ describe("automatic backup failure handling", () => {
 
     expect(health.ok).toBe(false);
     expect(health.checks.backup).toBe("failed");
-    expect(health.checks.backupError).toBe("upload broke");
   });
 });
