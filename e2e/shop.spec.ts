@@ -105,6 +105,7 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await page.getByRole("button", { name: "Save piece" }).click();
   await expect(page.getByRole("status")).toContainText("Saved");
   await page.getByRole("button", { name: "Put on the site" }).click();
+  await page.getByRole("button", { name: "Put it on the site" }).click();
   await expect(page.getByRole("status")).toContainText("Put on the site");
 
   await page.getByRole("link", { name: "More", exact: true }).click();
@@ -136,13 +137,14 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   await expect(note.getByRole("heading", { name: "Test buyer" })).toBeVisible();
   await expect(note.getByRole("link", { name: "Reply by email" })).toBeVisible();
   // Marking it replied keeps the desk list honest.
-  await note.getByRole("button", { name: "Mark replied" }).click();
-  await expect(note).toContainText("replied");
+  await note.getByRole("button", { name: "Mark answered" }).click();
+  await expect(note).toContainText("Answered");
 
   await page.goto("/desk/pieces");
   await page.getByRole("link", { name: `Edit ${title}`, exact: true }).click();
   await expect(page.getByRole("heading", { name: "Edit this piece" })).toBeVisible();
   await page.getByRole("button", { name: "Hide" }).click();
+  await page.getByRole("button", { name: "Hide it" }).click();
   await expect(page.getByRole("status")).toContainText("Hidden");
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("status")).toContainText("undone");
@@ -168,6 +170,7 @@ test("photo upload makes a private draft that publishes through review", async (
   await expect(page.getByRole("heading", { name: "Review" })).toBeVisible();
   await expect(page.getByText(/only you can see this/i)).toBeVisible();
   await page.getByRole("button", { name: "Show on site" }).click();
+  await page.getByRole("button", { name: "Put it on the site" }).click();
   await expect(page.getByRole("status")).toContainText("Put on the site");
   await page.goto("/category/all");
   await expect(page.getByText(uploadTitle).first()).toBeVisible();

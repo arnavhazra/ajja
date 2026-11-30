@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { HashScroll } from "@/components/hash-scroll";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -19,7 +20,9 @@ export function PublicShell({
   const pigments = products.map((product) => product.pigment);
   return (
     <ShopProviders>
-      <HashScroll />
+      <Suspense fallback={null}>
+        <HashScroll />
+      </Suspense>
       {settings.announcementLive && settings.announcement ? (
         <p className="bg-tar px-4 py-2.5 text-center text-sm text-wall">{settings.announcement}</p>
       ) : null}
