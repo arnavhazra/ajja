@@ -720,7 +720,7 @@
     grid-template-columns: 2.25rem 5rem minmax(10rem, 1fr) 9.5rem 9rem 16rem;
     grid-template-areas:
       "check thumb main price status tail"
-      "check thumb meta price status tail";
+      "check thumb meta meta meta meta";
     grid-template-rows: 3.5rem auto;
     gap: 0.2rem 0.75rem;
     padding: 0.8rem 0;
