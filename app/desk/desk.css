@@ -484,9 +484,14 @@
 
 .desk-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 72rem;
   gap: 2rem;
   align-content: start;
+}
+
+.desk-page :where(.grid):not([class*="grid-cols-"]) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .desk-page h1 {
