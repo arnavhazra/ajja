@@ -588,11 +588,6 @@
   flex: 1 1 100%;
 }
 
-@media (min-width: 80rem) {
-  .desk-title-input {
-    flex: 1 1 0;
-  }
-}
 
 .desk-cell-check { grid-area: check; }
 .desk-cell-thumb { grid-area: thumb; }
