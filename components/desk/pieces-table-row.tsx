@@ -99,16 +99,16 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, baseOf, 
             </button>
           </span>
         ) : null}
+        {row.status === "published" ? (
+          <a href={`/p/${row.slug}`} target="_blank" rel="noreferrer" className="desk-meta-link">
+            view live ↗
+          </a>
+        ) : null}
         <span className="desk-meta-item">
           Size: <strong className={row.dimensions ? "font-medium text-tar" : "font-medium text-sold"}>{row.dimensions || "not written yet"}</strong>
         </span>
         {row.featured ? <span className="desk-meta-item font-semibold text-ok">Featured</span> : null}
         {!row.ready && missingText ? <span className="desk-meta-item desk-meta-warning">Needs {missingText}</span> : null}
-        {row.status === "published" && row.ready ? (
-          <a href={`/p/${row.slug}`} target="_blank" rel="noreferrer" className="desk-meta-link">
-            view live ↗
-          </a>
-        ) : null}
       </div>
       <div className="desk-cell-price min-w-0" role="cell">
         <span className="desk-field-caption">Price in US dollars</span>
