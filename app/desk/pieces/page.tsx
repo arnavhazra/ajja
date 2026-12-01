@@ -9,7 +9,7 @@ import { loadDeskPieces, loadNeedCounts, requireDesk } from "@/lib/desk-data";
 import { deskPath } from "@/lib/desk-path";
 import { evaluatePieceReadiness } from "@/lib/piece-readiness";
 import { minorToDollars } from "@/lib/money";
-import { pieceTitle } from "@/lib/piece-title";
+import { displaySize, pieceTitle } from "@/lib/piece-title";
 import { getDb } from "@/lib/db";
 import { categories } from "@/lib/db/schema";
 import { asc } from "drizzle-orm";
@@ -36,7 +36,7 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
   const trash = one(params.trash) === "1";
   const need = one(params.need);
   const [{ rows, page, hasMore }, groups, globalNeeds] = await Promise.all([
-    loadDeskPieces({ q: one(params.q), status: one(params.status), trash, page: Math.max(0, Number(one(params.page)) || 0) }),
+    loadDeskPieces({ q: one(params.q), status: one(params.status), trash, page: Math.max(0, Number(one(params.page)) || 0), need }),
     getDb().select().from(categories).orderBy(asc(categories.sortOrder)),
     loadNeedCounts(),
   ]);
@@ -67,6 +67,7 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
     status: row.status,
     featured: row.featured,
     price: minorToDollars(row.priceMinor),
+    dimensions: displaySize(row.attributes),
     categoryId: row.categoryId ?? "",
     ready: readiness.isReady,
     missing: readiness.missing,
@@ -75,10 +76,12 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
   }));
 
   const href = (extra: Record<string, string>) => {
+    const targetTrash = extra.trash != null ? extra.trash === "1" : trash;
     const merged = new URLSearchParams();
     for (const [key, value] of Object.entries({
       q: one(params.q),
       status: one(params.status),
+      need: targetTrash ? "" : one(params.need),
       trash: trash ? "1" : "",
       ...extra,
     })) {
@@ -109,7 +112,7 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
           </Link>
         ))}
       </nav>
-      <form className="flex flex-wrap items-end gap-2" method="get">
+      <form className="desk-search-form flex flex-wrap items-end gap-2" method="get">
         <label className="grid gap-1">
           Search
           <input className="field" name="q" defaultValue={one(params.q)} />
@@ -137,20 +140,40 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
         </>
       ) : null}
       {!trash ? (
-        <div className="desk-chip-row flex items-center gap-2" role="group" aria-label="Show pieces that need something">
-          <span className="text-sm text-tar-soft">Needs:</span>
-          {NEEDS.map(({ key, label }) => (
-            <Link
-              key={key}
-              className="desk-chip"
-              aria-current={need === key ? "true" : undefined}
-              href={need === key ? href({ need: "" }) : href({ need: key })}
-            >
-              {label}
-              <span className="nums">{needCounts.get(key) ?? 0}</span>
-            </Link>
-          ))}
-        </div>
+        <>
+          <form className="desk-need-select" method="get">
+            {one(params.q) ? <input type="hidden" name="q" value={one(params.q)} /> : null}
+            {one(params.status) ? <input type="hidden" name="status" value={one(params.status)} /> : null}
+            <label className="grid gap-1">
+              Show pieces that need
+              <select className="field" name="need" defaultValue={need ?? ""}>
+                <option value="">Everything</option>
+                {NEEDS.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label} ({needCounts.get(key) ?? 0})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="btn btn-secondary self-end" type="submit">
+              Show
+            </button>
+          </form>
+          <div className="desk-chip-row flex items-center gap-2" role="group" aria-label="Show pieces that need something">
+            <span className="text-sm text-tar-soft">Needs:</span>
+            {NEEDS.map(({ key, label }) => (
+              <Link
+                key={key}
+                className="desk-chip"
+                aria-current={need === key ? "true" : undefined}
+                href={need === key ? href({ need: "" }) : href({ need: key })}
+              >
+                {label}
+                <span className="nums">{needCounts.get(key) ?? 0}</span>
+              </Link>
+            ))}
+          </div>
+        </>
       ) : null}
       <PiecesTable
         rows={tableRows}

@@ -267,7 +267,7 @@ export function PiecesTable({
         <div
           role="status"
           className={cn(
-            "desk-note fixed bottom-4 left-1/2 z-30 flex w-[min(30rem,90vw)] -translate-x-1/2 items-center justify-between gap-3 shadow-lg",
+            "desk-note-box desk-toast fixed bottom-4 left-1/2 z-30 flex w-[min(30rem,90vw)] -translate-x-1/2 items-center justify-between gap-3 shadow-lg",
           )}
         >
           <span>{toast.message}</span>

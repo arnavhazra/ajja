@@ -36,7 +36,11 @@ async function HomeEditor({ searchParams }: { searchParams: Promise<Record<strin
       <Flash note={one(params.note)} undo="" back="/home" />
       <div className="desk-lead">
         <h1 className="text-4xl">Home page</h1>
-        {settings.copyNeedsApproval ? <p className="desk-note">Needs your approval.</p> : <p className="desk-note">You marked this wording as approved.</p>}
+        {settings.copyNeedsApproval ? (
+          <p className="desk-note"><strong className="text-sold">Please read this page’s words carefully.</strong> They will not be treated as finished until you tick “This wording is approved” and save.</p>
+        ) : (
+          <p className="desk-note">You marked this wording as approved. You can still change it and save again.</p>
+        )}
       </div>
       <form action={saveHome} className="grid gap-3">
         <fieldset className="grid gap-3">
@@ -184,17 +188,23 @@ async function HomeEditor({ searchParams }: { searchParams: Promise<Record<strin
         </div></details>
         <input type="hidden" name="theme" value={settings.theme} />
         <input type="hidden" name="fontPair" value={settings.fontPair} />
-        <label className="flex min-h-12 items-center gap-3">
+        <label className="flex min-h-12 items-start gap-3">
           <input type="checkbox" name="approved" defaultChecked={!settings.copyNeedsApproval} />
-          This wording is approved
+          <span>
+            <span className="block font-semibold">This wording is approved</span>
+            <span className="block text-tar-soft">Tick this only after you have read the words and are happy for visitors to see them.</span>
+          </span>
         </label>
         <button className="btn btn-primary w-fit" type="submit">
           Save home page
         </button>
       </form>
-      <section className="grid gap-4">
-        <h2 className="text-3xl">Quotes</h2>
-        <p>A quote stays off the site until you add who agreed and mark it ready.</p>
+      <section className="grid gap-4 border-t-2 border-tar pt-8" aria-labelledby="quotes-heading">
+        <div className="grid gap-2">
+          <h2 id="quotes-heading" className="text-3xl">Quotes</h2>
+          <p className="desk-note">Quotes are separate from the Home page words above. Saving a quote does not save the Home page, and saving the Home page does not save a quote.</p>
+          <p className="desk-note">A quote stays off the site until you add who agreed and mark it ready.</p>
+        </div>
         <form action={saveTestimonial} className="grid gap-2">
           <label className="grid gap-1">
             Name

@@ -1,8 +1,11 @@
+import Image from "next/image";
+import Link from "next/link";
 import { Suspense } from "react";
 import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import { Flash, one } from "@/components/desk/flash";
 import { markEnquiries, saveMessageDigest, saveRetention, setEnquiryStatus } from "@/lib/desk-actions/site";
-import { loadMessages, requireDesk } from "@/lib/desk-data";
+import { loadMessageCounts, loadMessages, requireDesk } from "@/lib/desk-data";
+import { deskPath } from "@/lib/desk-path";
 import { getSettings } from "@/lib/public-data";
 import { digits, whatsAppHref } from "@/lib/whatsapp";
 
@@ -14,47 +17,59 @@ export default function MessagesPage({ searchParams }: { searchParams: Promise<R
   );
 }
 
+function withoutReferencedPieceLinks(message: string, slugs: string[]) {
+  let body = message;
+  for (const slug of slugs) {
+    const escaped = slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    body = body.replace(new RegExp(`[ \\t]*[—-]?[ \\t]*(?:https?:\\/\\/[^\\s/]+)?\\/p\\/${escaped}(?![a-z0-9-])`, "gi"), "");
+  }
+  return body.replace(/\n{3,}/g, "\n\n").trim();
+}
+
 async function Messages({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireDesk();
   const params = await searchParams;
-  const status = one(params.status);
+  const requestedStatus = one(params.status);
+  const status = requestedStatus || "new";
+  const listStatus = status === "all" ? "" : status;
   const q = one(params.q);
-  const [rows, settings] = await Promise.all([loadMessages(status, q), getSettings()]);
+  const [rows, counts, settings] = await Promise.all([loadMessages(listStatus, q), loadMessageCounts(), getSettings()]);
+  const tabs = [
+    ["new", "Needs reply", counts.new],
+    ["replied", "Answered", counts.replied],
+    ["closed", "Archived", counts.closed],
+    ["spam", "Spam", counts.spam],
+    ["all", "All", counts.all],
+  ] as const;
   return (
     <main className="desk-page">
       <Flash note={one(params.note)} undo="" back="/messages" />
       <div className="desk-lead">
         <h1 className="text-4xl">Messages</h1>
-        <p className="desk-note">Old messages are deleted after the number of days you set.</p>
+        <p className="desk-note">Start with messages that need a reply. Old messages are deleted after the number of days you set.</p>
       </div>
       <nav className="flex flex-wrap gap-2" aria-label="Message status">
-        {([
-          ["", "All"],
-          ["new", "Needs reply"],
-          ["replied", "Answered"],
-          ["closed", "Archived"],
-          ["spam", "Spam"],
-        ] as const).map(([key, label]) => (
-          <a key={key} className="btn btn-quiet" aria-current={(status || "") === key ? "page" : undefined} href={key ? `?status=${key}` : "?"}>
-            {label}
+        {tabs.map(([key, label, count]) => (
+          <a key={key} className="desk-message-tab" aria-current={status === key ? "page" : undefined} href={`?status=${key}`}>
+            {label} <span className="nums ml-2">{count}</span>
           </a>
         ))}
       </nav>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <form className="flex flex-wrap items-end gap-2" method="get">
+          <label className="grid gap-1">
+            <span className="field-label">Search</span>
+            <input className="field" name="q" defaultValue={q} placeholder="Name, message, or contact" />
+          </label>
+          <input type="hidden" name="status" value={status} />
+          <button className="btn btn-primary self-end" type="submit">
+            Search
+          </button>
+        </form>
         <a className="btn btn-secondary" href="/api/desk/messages">
           Export as CSV
         </a>
       </div>
-      <form className="flex flex-wrap items-end gap-2" method="get">
-        <label className="grid gap-1">
-          <span className="field-label">Search</span>
-          <input className="field" name="q" defaultValue={q} placeholder="Name, message, or contact" />
-        </label>
-        {status ? <input type="hidden" name="status" value={status} /> : null}
-        <button className="btn btn-primary self-end" type="submit">
-          Search
-        </button>
-      </form>
       <form id="bulk-mark" action={markEnquiries} className="flex flex-wrap items-center gap-2">
         <label className="grid gap-1">
           <span className="field-label">Mark ticked messages</span>
@@ -75,8 +90,9 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
           const phone = digits(row.contact);
           const href = phone.length >= 10 ? whatsAppHref(phone, `Hello ${row.name}, this is ${settings.businessName}.`) : "";
           const email = row.contact.includes("@") ? row.contact.trim() : "";
+          const body = withoutReferencedPieceLinks(row.message, row.referencedPieces.map((piece) => piece.slug));
           return (
-            <article key={row.id} className="grid gap-2 border-b border-line pb-4">
+            <article key={row.id} className="grid gap-3 border-b border-line pb-5">
               <h2 className="flex items-center gap-2 text-2xl">
                 <label className="-ml-2 flex size-11 cursor-pointer items-center justify-center">
                   <input type="checkbox" name="id" value={row.id} form="bulk-mark" aria-label={`Tick ${row.name}`} />
@@ -87,7 +103,20 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
                 ) : null}
               </h2>
               <p>{row.contact}</p>
-              <p>{row.message}</p>
+              {row.referencedPieces.length ? (
+                <div className="grid gap-2" aria-label="Pieces asked about">
+                  {row.referencedPieces.map((piece) => (
+                    <Link key={piece.id} className="desk-piece-ref" href={piece.isPublic ? `/p/${piece.slug}` : `${deskPath}/pieces/${piece.id}`} target={piece.isPublic ? "_blank" : undefined}>
+                      {piece.image ? <Image src={piece.image.url} alt="" width={72} height={72} /> : <span className="grid size-18 place-items-center bg-wall-sink">No photo</span>}
+                      <span>
+                        <span className="block font-semibold">{piece.title.trim() || "Piece not named yet"}</span>
+                        <span className="text-tar-soft">{piece.isPublic ? "Open the artwork ↗" : "Open in the desk →"}</span>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+              {body ? <p className="desk-message-body">{body}</p> : null}
               {row.giftNote ? <p>Gift note: {row.giftNote}</p> : null}
               {row.quantity ? <p>Quantity: {row.quantity}</p> : null}
               {row.bulk ? <p>Asked about a bulk price.</p> : null}
@@ -144,8 +173,11 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
           );
         })}
       </div>
-      <details className="hairline-box grid max-w-sm gap-2 p-4">
-        <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">Message reminder</summary>
+      <details className="hairline-box grid max-w-xl gap-2 p-4">
+        <summary className="inline-flex min-h-12 cursor-pointer items-center justify-between gap-4 font-semibold">
+          <span>Message reminder</span>
+          <span className="text-tar-soft">{settings.messageDigest ? "On — once a day" : "Off"}</span>
+        </summary>
         <form action={saveMessageDigest} className="grid gap-2">
           <label className="flex min-h-12 items-center gap-3">
             <input type="checkbox" name="enabled" defaultChecked={settings.messageDigest} />
@@ -156,8 +188,11 @@ async function Messages({ searchParams }: { searchParams: Promise<Record<string,
           </button>
         </form>
       </details>
-      <details className="hairline-box grid max-w-sm gap-2 p-4">
-        <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">Message cleanup setting</summary>
+      <details className="hairline-box grid max-w-xl gap-2 p-4">
+        <summary className="inline-flex min-h-12 cursor-pointer items-center justify-between gap-4 font-semibold">
+          <span>Message cleanup setting</span>
+          <span className="text-tar-soft">Auto-delete after {settings.enquiryRetentionDays} days</span>
+        </summary>
         <form action={saveRetention} className="grid gap-2">
           <label className="grid gap-1">
             Keep messages for this many days

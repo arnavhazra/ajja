@@ -3,7 +3,7 @@ import { undoChange } from "@/lib/desk-actions/pieces-undo";
 export function Flash({ note, undo, back }: { note: string; undo: string; back: string }) {
   if (!note) return null;
   return (
-    <div role="status" className="desk-note">
+    <div role="status" className="desk-note-box">
       {note}
       {undo ? (
         <form action={undoChange} className="mt-3">

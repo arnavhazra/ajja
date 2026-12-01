@@ -49,6 +49,7 @@ export const aboutPieceSchema = z.object({
   title: z.string().trim().min(1, "Name this piece.").max(160),
   categoryId: z.string().uuid("Choose an art form.").or(z.literal("")).default(""),
   description: z.string().trim().max(5000).default(""),
+  dimensions: z.string().trim().max(160).default(""),
   price: z.string().trim().max(20).default(""),
 });
 

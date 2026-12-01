@@ -152,9 +152,11 @@ test("owner signs in with a password, prices, publishes, hides, undoes, and shar
   const note = page.locator("article").filter({ hasText: "Is the studio test piece still here?" });
   await expect(note.getByRole("heading", { name: "Test buyer" })).toBeVisible();
   await expect(note.getByRole("link", { name: "Reply by email" })).toBeVisible();
-  // Marking it replied keeps the desk list honest.
+  // Marking it answered moves it out of the default Needs reply list.
   await note.getByRole("button", { name: "Mark answered" }).click();
-  await expect(note).toContainText("Answered");
+  await expect(note).toBeHidden();
+  await page.goto("/desk/messages?status=replied");
+  await expect(page.locator("article").filter({ hasText: "Is the studio test piece still here?" })).toContainText("Answered");
 
   await page.goto("/desk/pieces");
   await page.getByRole("link", { name: `Full edit for ${title}` }).click();
@@ -177,8 +179,8 @@ test("photo upload makes a private draft that publishes through review", async (
   await page.getByLabel("Password").fill(adminPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
-  await page.goto("/desk/add");
-  await page.getByLabel("Choose photos from this device").setInputFiles({ name: smallFile, mimeType: "image/jpeg", buffer: smallPhoto });
+  await page.goto("/desk/add", { waitUntil: "load" });
+  await page.locator('input[type="file"]').first().setInputFiles({ name: smallFile, mimeType: "image/jpeg", buffer: smallPhoto });
   // Step 2 — about this piece. The draft is private until "Show on site".
   await expect(page.getByRole("heading", { name: "About this piece" })).toBeVisible({ timeout: 60_000 });
   await page.getByLabel("Name").fill(uploadTitle);
@@ -289,7 +291,7 @@ test("pages stay accessible", async ({ page }) => {
     await expect(page).toHaveURL(new RegExp(`${route}$`));
     await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations, h1).toEqual([]);
+    expect(results.violations, hubLink).toEqual([]);
   }
   await page.emulateMedia({ reducedMotion: "no-preference" });
   for (const width of [360, 768, 1280, 1920]) {

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { DeskRowsSkeleton } from "@/components/desk/skeleton";
 import Image from "next/image";
 import Link from "next/link";
+import { FillSuggestion } from "@/components/desk/fill-suggestion";
 import { Flash, one } from "@/components/desk/flash";
 import { sprintSave } from "@/lib/desk-actions/quick-edits";
 import { requireDesk, loadReview } from "@/lib/desk-data";
@@ -24,10 +25,18 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
     <main className="desk-page">
       <Flash note={one(params.note)} undo={one(params.undo)} back="/review" />
       <div className="desk-lead">
-        <h1 className="text-4xl">Complete missing details</h1>
+        <h1 className="text-4xl">Finish naming &amp; pricing</h1>
         <p className="desk-note">One piece at a time. Fill only what you know; blank price still means people should ask.</p>
       </div>
       {item ? (
+        (() => {
+          const categoryName = item.category?.name?.trim() ?? "";
+          const mediumSuggestion = categoryName ? categoryName.replace(/s\b$/i, "") : "";
+          const firstImage = item.images[0];
+          const orientation = firstImage?.width && firstImage?.height ? (firstImage.width > firstImage.height ? "landscape" : firstImage.height > firstImage.width ? "portrait" : "square") : "studio";
+          const mediumForAlt = (item.product.attributes?.medium ?? mediumSuggestion).trim();
+          const altSuggestion = `A ${orientation} studio photograph of this ${mediumForAlt || "piece"}, showing its overall shape, surface, and colour.`;
+          return (
         <article className="desk-review grid gap-5">
           <figure className="photo-frame crop relative grid aspect-[4/3] w-full max-w-3xl place-items-center">
             {item.images[0] ? (
@@ -90,6 +99,12 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
                 placeholder="Example: poured pigment on wood"
               />
             </label>
+            {mediumSuggestion && !(item.product.attributes?.medium ?? "").trim() ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="desk-note">Suggestion from the chosen group: “{mediumSuggestion}”.</span>
+                <FillSuggestion target="medium" value={mediumSuggestion}>Use this medium</FillSuggestion>
+              </div>
+            ) : null}
             <label className="grid gap-1">
               <span className="field-label">Photo description for blind visitors</span>
               <textarea
@@ -99,6 +114,12 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
                 placeholder="Say what is visible in the photograph"
               />
             </label>
+            {firstImage && !(firstImage.alt ?? "").trim() ? (
+              <div className="grid gap-2">
+                <p className="desk-note">Starting words you can edit: “{altSuggestion}”</p>
+                <FillSuggestion target="alt" value={altSuggestion}>Use these starting words</FillSuggestion>
+              </div>
+            ) : null}
             <div className="flex flex-wrap gap-2">
               <button className="btn btn-primary" type="submit">
                 Save &amp; next →
@@ -114,6 +135,8 @@ async function Review({ searchParams }: { searchParams: Promise<Record<string, s
             </div>
           </form>
         </article>
+          );
+        })()
       ) : (
         <p className="desk-note">No drafts are waiting — the queue is clear.</p>
       )}

@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 function IndexSkeleton() {
   return (
-    <main className="shell min-h-[80svh] py-12" aria-busy="true" aria-label="Loading the index">
+    <main className="shell min-h-[100svh] py-12" aria-busy="true" aria-label="Loading the index">
       <div className="grid animate-pulse gap-3 py-6">
         <div className="h-4 w-40 bg-wall-sink" />
         <div className="h-14 w-2/3 bg-wall-deep" />

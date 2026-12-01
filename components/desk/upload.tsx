@@ -97,6 +97,7 @@ export function PhotoUpload({ productId }: { productId?: string }) {
         <input
           className="upload-input"
           type="file"
+          aria-label="Choose photos from this device"
           multiple
           accept="image/jpeg,image/png,image/webp,image/heic,.heic"
           onChange={(event) => void onChange(event)}
@@ -104,7 +105,7 @@ export function PhotoUpload({ productId }: { productId?: string }) {
         <span>Choose photos from this device</span>
       </label>
       {!productId ? (
-        <details className="desk-note">
+        <details className="desk-note-box">
           <summary className="inline-flex min-h-11 cursor-pointer items-center">Adding several photos at once?</summary>
           <label className="flex min-h-11 items-center gap-2 text-sm text-tar-soft">
             <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} />

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { folioTotals } from "@/lib/folio";
 import { formatMoney } from "@/lib/money";
 import { emitChange, getFolioSnapshot, useFolio } from "./folio-store";
@@ -24,6 +24,19 @@ export function FolioDrawer() {
   const router = useRouter();
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const [closing, setClosing] = useState(false);
+  const closeTimerRef = useRef<number | undefined>(undefined);
+
+  const closeDrawer = useCallback(() => {
+    setClosing(true);
+    window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => {
+      setIsOpen(false);
+      setClosing(false);
+    }, 170);
+  }, [setIsOpen]);
+
+  useEffect(() => () => window.clearTimeout(closeTimerRef.current), []);
 
   // Re-read live titles and prices whenever the drawer opens.
   useEffect(() => {
@@ -65,7 +78,7 @@ export function FolioDrawer() {
     const focusables = () => Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsOpen(false);
+        closeDrawer();
         return;
       }
       if (event.key !== "Tab") return;
@@ -90,15 +103,15 @@ export function FolioDrawer() {
       restoreFocusRef.current?.focus?.();
       restoreFocusRef.current = null;
     };
-  }, [isOpen, setIsOpen]);
+  }, [isOpen, closeDrawer]);
 
-  if (!isOpen) return null;
+  if (!isOpen && !closing) return null;
 
   const { pricedCount, totalMinor } = folioTotals(items);
   const formattedTotal = format(totalMinor);
 
   const handleInquireAll = () => {
-    setIsOpen(false);
+    closeDrawer();
     const slugs = items.map((item) => item.slug).join(",");
     router.push(`/?pieces=${encodeURIComponent(slugs)}#inquire`);
   };
@@ -107,15 +120,15 @@ export function FolioDrawer() {
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Saved pieces">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-vat/50 backdrop-blur-sm transition-opacity"
-        onClick={() => setIsOpen(false)}
+        className={`folio-drawer-backdrop fixed inset-0 bg-vat/50 backdrop-blur-sm transition-opacity${closing ? " is-closing" : ""}`}
+        onClick={closeDrawer}
         aria-hidden="true"
       />
 
       {/* Drawer */}
       <div
         ref={panelRef}
-        className="relative flex h-full w-full max-w-md flex-col bg-wall shadow-2xl safe-bottom border-l border-line"
+        className={`folio-drawer-panel relative flex h-full w-full max-w-md flex-col bg-wall shadow-2xl safe-bottom border-l border-line${closing ? " is-closing" : ""}`}
       >
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
           <div>
@@ -126,7 +139,7 @@ export function FolioDrawer() {
           </div>
           <button
             type="button"
-            onClick={() => setIsOpen(false)}
+            onClick={closeDrawer}
             className="btn btn-quiet min-h-11 px-3 text-sm cursor-pointer"
           >
             Close
@@ -157,7 +170,7 @@ export function FolioDrawer() {
                     <div>
                       <Link
                         href={`/p/${item.slug}`}
-                        onClick={() => setIsOpen(false)}
+                        onClick={closeDrawer}
                         className="truncate block text-sm font-semibold hover:underline"
                       >
                         {item.title}

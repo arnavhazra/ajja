@@ -1,7 +1,7 @@
 import "server-only";
 
 import { notFound } from "next/navigation";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { getSession } from "./auth";
 import { getDb } from "./db";
 import {
@@ -22,17 +22,25 @@ export async function requireDesk() {
   return session;
 }
 
-export async function loadDeskPieces(input: { q?: string; status?: string; trash?: boolean; page?: number }) {
+export async function loadDeskPieces(input: { q?: string; status?: string; trash?: boolean; page?: number; need?: string }) {
   const filters = [input.trash ? sql`${products.deletedAt} is not null` : isNull(products.deletedAt)];
   if (input.status) filters.push(eq(products.status, input.status));
   if (input.q) {
     const like = `%${input.q.replace(/[%_]/g, "")}%`;
     filters.push(sql`(${products.title} ilike ${like} or coalesce(${products.sku}, '') ilike ${like})`);
   }
+  if (!input.trash) {
+    if (input.need === "photo") filters.push(sql`not exists (select 1 from product_images i where i.product_id = products.id)`);
+    if (input.need === "title") filters.push(sql`trim(${products.title}) = ''`);
+    if (input.need === "group") filters.push(isNull(products.categoryId));
+    if (input.need === "size") filters.push(sql`coalesce(${products.attributes}->>'size', '') = ''`);
+    if (input.need === "price") filters.push(isNull(products.priceMinor));
+  }
   const db = getDb();
   const page = Math.max(0, input.page ?? 0);
-  const rows = await db.select().from(products).where(and(...filters)).orderBy(desc(products.updatedAt)).limit(51).offset(page * 50);
-  const hasMore = rows.length > 50;
+  const pageSize = 12;
+  const rows = await db.select().from(products).where(and(...filters)).orderBy(desc(products.updatedAt)).limit(pageSize + 1).offset(page * pageSize);
+  const hasMore = rows.length > pageSize;
   if (hasMore) rows.pop();
   const images = rows.length
     ? await db.select().from(productImages).where(inArray(productImages.productId, rows.map((row) => row.id))).orderBy(asc(productImages.sortOrder))
@@ -124,7 +132,54 @@ export async function loadMessages(status?: string, q?: string) {
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(desc(enquiries.createdAt))
     .limit(200);
-  return rows.map((row) => ({ ...row, stale: row.status === "new" && row.createdAt < staleBefore }));
+  const productIds = Array.from(new Set(rows.map((row) => row.productId).filter((id): id is string => Boolean(id))));
+  const slugTokens = Array.from(new Set(rows.flatMap((row) => Array.from(row.message.matchAll(/\/p\/([a-z0-9][a-z0-9-]*)/gi)).map((match) => match[1]))));
+  const db = getDb();
+  const pieceRows = productIds.length || slugTokens.length
+    ? await db
+        .select({ id: products.id, slug: products.slug, title: products.title, status: products.status, publishAt: products.publishAt, deletedAt: products.deletedAt })
+        .from(products)
+        .where(or(...[productIds.length ? inArray(products.id, productIds) : undefined, slugTokens.length ? inArray(products.slug, slugTokens) : undefined].filter((clause): clause is NonNullable<typeof clause> => Boolean(clause))))
+    : [];
+  const pieceIds = pieceRows.map((piece) => piece.id);
+  const imageRows = pieceIds.length
+    ? await db.select({ productId: productImages.productId, url: productImages.url, alt: productImages.alt }).from(productImages).where(inArray(productImages.productId, pieceIds)).orderBy(asc(productImages.sortOrder))
+    : [];
+  const pieces = new Map(
+    pieceRows.map((piece) => {
+      const image = imageRows.find((item) => item.productId === piece.id) ?? null;
+      const isPublic = Boolean(image) && !piece.deletedAt && (
+        piece.status === "published" ||
+        piece.status === "sold" ||
+        (piece.status === "scheduled" && Boolean(piece.publishAt && piece.publishAt <= new Date()))
+      );
+      return [piece.id, { ...piece, image, isPublic }];
+    }),
+  );
+  const piecesBySlug = new Map(pieceRows.map((piece) => [piece.slug, pieces.get(piece.id)]));
+  return rows.map((row) => {
+    const slugs = Array.from(new Set(Array.from(row.message.matchAll(/\/p\/([a-z0-9][a-z0-9-]*)/gi)).map((match) => match[1])));
+    const referencedPieces = slugs.map((slug) => piecesBySlug.get(slug)).filter((piece): piece is NonNullable<typeof piece> => Boolean(piece));
+    const linkedPiece = row.productId ? (pieces.get(row.productId) ?? null) : null;
+    if (linkedPiece && !referencedPieces.some((piece) => piece.id === linkedPiece.id)) referencedPieces.unshift(linkedPiece);
+    return { ...row, stale: row.status === "new" && row.createdAt < staleBefore, piece: linkedPiece, referencedPieces };
+  });
+}
+
+export async function loadMessageCounts() {
+  const result = await getDb().execute<{ status: string; count: number }>(sql`
+    select status, count(*)::int as count from enquiries group by status
+  `);
+  const counts = { all: 0, new: 0, replied: 0, closed: 0, spam: 0 };
+  for (const row of result.rows) {
+    const count = Number(row.count ?? 0);
+    counts.all += count;
+    if (row.status === "new") counts.new = count;
+    if (row.status === "replied") counts.replied = count;
+    if (row.status === "closed") counts.closed = count;
+    if (row.status === "spam") counts.spam = count;
+  }
+  return counts;
 }
 
 export async function loadReview(skip?: string) {
@@ -144,7 +199,8 @@ export async function loadReview(skip?: string) {
   const product = rows[start];
   if (!product) return null;
   const images = await db.select().from(productImages).where(eq(productImages.productId, product.id)).orderBy(asc(productImages.sortOrder));
-  return { product, images, missing: missingFields(product, images), remaining: rows.length - start, nextId: rows[start + 1]?.id ?? "" };
+  const [category] = product.categoryId ? await db.select().from(categories).where(eq(categories.id, product.categoryId)).limit(1) : [];
+  return { product, images, category, missing: missingFields(product, images), remaining: rows.length - start, nextId: rows[start + 1]?.id ?? "" };
 }
 
 export async function loadHistory() {
@@ -194,8 +250,11 @@ export async function loadDashboard() {
     .limit(1);
   const sprintResult = await db.execute<{ count: number }>(sql`
     select count(*)::int as count from products p
-    where p.deleted_at is null
-      and (trim(p.title) = '' or p.title ilike 'title not written yet%' or p.price_minor is null)`);
+    where p.deleted_at is null and p.status in ('draft','published','scheduled')
+      and (
+        trim(p.title) = '' or p.title ilike 'title not written yet%' or p.price_minor is null
+        or coalesce(nullif(p.attributes->>'size', ''), nullif(p.attributes->>'dimensions', ''), '') = ''
+      )`);
   const views = await db.execute<{ day: string; count: number }>(sql`
     select to_char(date_trunc('day', created_at), 'YYYY-MM-DD') as day, count(*)::int as count
     from events where type = 'view' and created_at >= ${since}
