@@ -588,7 +588,7 @@
   flex: 1 1 100%;
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 80rem) {
   .desk-title-input {
     flex: 1 1 0;
   }
