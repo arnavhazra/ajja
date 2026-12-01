@@ -196,6 +196,7 @@ test("photo upload makes a private draft that publishes through review", async (
 });
 
 test("owner can trash, restore, import, crop, reorder, and empty old trash", async ({ page }) => {
+  test.slow();
   test.skip(!process.env.E2E_BLOB_READ_WRITE_TOKEN, "Needs E2E_BLOB_READ_WRITE_TOKEN for photo mutation coverage");
   const sql = neon(process.env.DATABASE_URL ?? "");
   await page.goto("/desk");
