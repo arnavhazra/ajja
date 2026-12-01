@@ -112,7 +112,7 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
           </Link>
         ))}
       </nav>
-      <form className="flex flex-wrap items-end gap-2" method="get">
+      <form className="desk-search-form flex flex-wrap items-end gap-2" method="get">
         <label className="grid gap-1">
           Search
           <input className="field" name="q" defaultValue={one(params.q)} />
@@ -140,20 +140,40 @@ async function Pieces({ searchParams }: { searchParams: Promise<Record<string, s
         </>
       ) : null}
       {!trash ? (
-        <div className="desk-chip-row flex items-center gap-2" role="group" aria-label="Show pieces that need something">
-          <span className="text-sm text-tar-soft">Needs:</span>
-          {NEEDS.map(({ key, label }) => (
-            <Link
-              key={key}
-              className="desk-chip"
-              aria-current={need === key ? "true" : undefined}
-              href={need === key ? href({ need: "" }) : href({ need: key })}
-            >
-              {label}
-              <span className="nums">{needCounts.get(key) ?? 0}</span>
-            </Link>
-          ))}
-        </div>
+        <>
+          <form className="desk-need-select" method="get">
+            {one(params.q) ? <input type="hidden" name="q" value={one(params.q)} /> : null}
+            {one(params.status) ? <input type="hidden" name="status" value={one(params.status)} /> : null}
+            <label className="grid gap-1">
+              Show pieces that need
+              <select className="field" name="need" defaultValue={need ?? ""}>
+                <option value="">Everything</option>
+                {NEEDS.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label} ({needCounts.get(key) ?? 0})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="btn btn-secondary self-end" type="submit">
+              Show
+            </button>
+          </form>
+          <div className="desk-chip-row flex items-center gap-2" role="group" aria-label="Show pieces that need something">
+            <span className="text-sm text-tar-soft">Needs:</span>
+            {NEEDS.map(({ key, label }) => (
+              <Link
+                key={key}
+                className="desk-chip"
+                aria-current={need === key ? "true" : undefined}
+                href={need === key ? href({ need: "" }) : href({ need: key })}
+              >
+                {label}
+                <span className="nums">{needCounts.get(key) ?? 0}</span>
+              </Link>
+            ))}
+          </div>
+        </>
       ) : null}
       <PiecesTable
         rows={tableRows}
