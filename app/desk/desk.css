@@ -573,15 +573,25 @@
 
 .desk-trow {
   display: grid;
-  grid-template-columns: 2rem 5rem minmax(0, 1fr);
+  grid-template-columns: 2rem 5rem repeat(4, minmax(0, 1fr));
   grid-template-areas:
-    "check thumb main"
-    "price price status"
-    "tail tail tail";
+    "check thumb main main main main"
+    "price price price status status status"
+    "tail tail tail tail tail tail";
   align-items: center;
   gap: 0.8rem 1rem;
   padding: 1.15rem 0;
   border-bottom: 1px solid var(--line);
+}
+
+.desk-title-input {
+  flex: 1 1 100%;
+}
+
+@media (min-width: 64rem) {
+  .desk-title-input {
+    flex: 1 1 0;
+  }
 }
 
 .desk-cell-check { grid-area: check; }
@@ -605,7 +615,7 @@
 @media (min-width: 64rem) {
   .desk-thead {
     display: grid;
-    grid-template-columns: 2rem 5rem minmax(0, 1.4fr) 9.5rem 10.5rem minmax(0, 1fr);
+    grid-template-columns: 2rem 5rem minmax(0, 1.4fr) 10.75rem 10.5rem minmax(0, 1fr);
     gap: 0 1rem;
     padding: 0.65rem 0;
     border-bottom: 1px solid var(--line-strong);
@@ -619,7 +629,7 @@
   }
 
   .desk-trow {
-    grid-template-columns: 2rem 5rem minmax(0, 1.4fr) 9.5rem 10.5rem minmax(0, 1fr);
+    grid-template-columns: 2rem 5rem minmax(0, 1.4fr) 10.75rem 10.5rem minmax(0, 1fr);
     grid-template-areas: "check thumb main price status tail";
     gap: 0 1rem;
     padding: 1rem 0;

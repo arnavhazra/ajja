@@ -84,7 +84,7 @@ async function Home({ searchParams }: { searchParams: Promise<Record<string, str
         <p className="desk-note">Three jobs live here. Everything else is under More in the menu.</p>
       </div>
       {!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM ? (
-        <section id="email-setup-warning" className="border border-warn bg-surface-low p-4" aria-label="Email setup needed">
+        <section id="email-setup-warning" className="border-l-4 border-warn pl-4" aria-label="Email setup needed">
           <h2 className="text-xl">Message email is not fully set up</h2>
           <p className="desk-note">Messages are still saved safely in the desk. Email alerts and password recovery will start after the site owner adds the email settings.</p>
         </section>

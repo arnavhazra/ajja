@@ -53,7 +53,7 @@ export function PiecesTableRow({ row, groups, trash, selected, valueOf, baseOf, 
         <span className="desk-field-caption">Title</span>
         <div className="flex flex-wrap items-center gap-2">
           <input
-            className="field min-h-12 min-w-0 flex-1 text-base font-semibold"
+            className="desk-title-input field min-h-12 min-w-0 text-base font-semibold"
             value={valueOf(row, "title")}
             placeholder="Name this piece"
             aria-label={`Name of ${row.displayTitle}`}
