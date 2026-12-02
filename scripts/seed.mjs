@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { put } from "@vercel/blob";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { neon } from "@neondatabase/serverless";
 import sharp from "sharp";
 
@@ -34,6 +34,9 @@ if (!databaseUrl) {
 }
 
 const sql = neon(databaseUrl);
+const s3 = new S3Client({ region: process.env.AWS_REGION || "us-east-1", endpoint: process.env.AWS_ENDPOINT_URL_S3, forcePathStyle: true });
+const mediaBucket = process.env.NEON_MEDIA_BUCKET || "ajja-media";
+const mediaUrl = (key) => `${process.env.AWS_ENDPOINT_URL_S3.replace(/\/$/, "")}/${mediaBucket}/${key.split("/").map(encodeURIComponent).join("/")}`;
 const seedDir = process.env.SEED_DIR || (await exists(path.resolve("seed/photos")) ? path.resolve("seed/photos") : "/Users/arnavhazra/Downloads/ajja-art-site-assets");
 
 async function exists(dir) {
@@ -123,7 +126,9 @@ for (const file of files) {
     const webp = await sharp(rotated).resize({ width: 1600, height: 2000, fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
     const meta = await sharp(webp).metadata();
     const blur = await sharp(webp).resize(16, 16, { fit: "cover" }).webp({ quality: 40 }).toBuffer();
-    const blob = await put(`seed/${hash}.webp`, webp, { access: "public", contentType: "image/webp", addRandomSuffix: true });
+    const key = `seed/${hash}-${randomUUID()}.webp`;
+    await s3.send(new PutObjectCommand({ Bucket: mediaBucket, Key: key, Body: webp, ContentType: "image/webp", CacheControl: "public, max-age=31536000, immutable" }));
+    const blob = { url: mediaUrl(key) };
     const id = randomUUID();
     const slug = `piece-${hash.slice(0, 10)}`;
     await sql`insert into products (id, slug, title, description, currency, status, show_in_studio, source_hash, attributes)

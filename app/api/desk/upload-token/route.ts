@@ -1,4 +1,4 @@
-import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
+import { createUploadUrl } from "@/lib/storage";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
@@ -8,8 +8,6 @@ import { getSession } from "@/lib/auth";
 import { clientIp } from "@/lib/request-ip";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"] as const;
-const MAX_SIZE_BYTES = 15 * 1024 * 1024;
-
 const uploadTokenSchema = z.object({
   name: z.string().min(1).max(255),
   type: z.string().max(100).optional(),
@@ -54,12 +52,7 @@ export async function POST(request: Request) {
   }
   const pathname = `incoming/${crypto.randomUUID()}-${safeName}`;
 
-  const token = await generateClientTokenFromReadWriteToken({
-    pathname,
-    allowedContentTypes: [...ALLOWED_TYPES],
-    maximumSizeInBytes: MAX_SIZE_BYTES,
-    addRandomSuffix: true,
-  });
+  const upload = await createUploadUrl(pathname, mimeType);
 
   const db = getDb();
   await db.insert(auditLog).values({
@@ -71,7 +64,7 @@ export async function POST(request: Request) {
   });
 
   return Response.json(
-    { token, pathname, type: mimeType },
+    { uploadUrl: upload.uploadUrl, publicUrl: upload.publicUrl, pathname, type: mimeType },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

@@ -1,4 +1,4 @@
-import { list } from "@vercel/blob";
+import { getStorageObjectBytes, listStorageObjects } from "@/lib/storage";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
@@ -26,8 +26,8 @@ export async function POST(request: Request) {
   if (!secret) return Response.json({ ok: false, message: "Backup encryption is not configured on this site." }, { status: 500 });
 
   try {
-    const blobs = await list({ prefix: "backups/ajja-", limit: 1000 });
-    const backup = blobs.blobs.find((blob) => blob.pathname === parsed.data.pathname);
+    const objects = await listStorageObjects("backups/ajja-", process.env.NEON_BACKUP_BUCKET || "ajja-backups", 1000);
+    const backup = objects.find((object) => object.key === parsed.data.pathname);
     if (!backup) return Response.json({ ok: false, message: "That automatic backup is not there anymore." }, { status: 404 });
 
     const preRestore = await runScheduledBackup();
@@ -35,9 +35,7 @@ export async function POST(request: Request) {
       return Response.json({ ok: false, message: `A fresh safety copy could not be saved, so nothing was restored: ${preRestore.message}` }, { status: 502 });
     }
 
-    const response = await fetch(backup.url, { signal: AbortSignal.timeout(30_000) });
-    if (!response.ok) return Response.json({ ok: false, message: "The backup copy could not be downloaded." }, { status: 502 });
-    const encrypted = new Uint8Array(await response.arrayBuffer());
+    const encrypted = await getStorageObjectBytes(backup.key, process.env.NEON_BACKUP_BUCKET || "ajja-backups");
     const zipped = decryptBackup(encrypted, secret);
     const result = await restoreBackupBytes(zipped);
 

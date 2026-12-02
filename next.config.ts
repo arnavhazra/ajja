@@ -11,11 +11,11 @@ const csp = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
+  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://*.storage.c-13.us-east-1.aws.neon.tech",
   "font-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   scriptSrc,
-  "connect-src 'self' https://vercel.com https://*.public.blob.vercel-storage.com https://*.blob.vercel-storage.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+  "connect-src 'self' https://vercel.com https://*.public.blob.vercel-storage.com https://*.blob.vercel-storage.com https://*.storage.c-13.us-east-1.aws.neon.tech https://va.vercel-scripts.com https://vitals.vercel-insights.com",
   "upgrade-insecure-requests",
 ].join("; ");
 
@@ -23,8 +23,6 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  // Search and social previews need complete metadata in the first HTML head.
-  htmlLimitedBots: /.*/,
   devIndicators: false,
   experimental: { agentUpgrade: "security" },
   images: {
@@ -36,6 +34,7 @@ const nextConfig: NextConfig = {
     qualities: [72, 74, 75],
     remotePatterns: [
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
+      { protocol: "https", hostname: "*.storage.c-13.us-east-1.aws.neon.tech" },
     ],
   },
   turbopack: {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { del } from "@vercel/blob";
+import { deleteStorageObjectByUrl } from "./storage";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { getDb } from "./db";
 import { categories, collections, productImages, productVersions, siteSettings } from "./db/schema";
@@ -50,5 +50,5 @@ async function blobStillReferenced(url: string, exceptProductId?: string): Promi
 
 /** Delete a Blob only once nothing can still point at it. */
 export async function dropBlobIfUnused(url: string, exceptProductId?: string) {
-  if (!(await blobStillReferenced(url, exceptProductId))) await del(url).catch(() => undefined);
+  if (!(await blobStillReferenced(url, exceptProductId))) await deleteStorageObjectByUrl(url);
 }

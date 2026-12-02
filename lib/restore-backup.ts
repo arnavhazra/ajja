@@ -1,6 +1,6 @@
 import "server-only";
 
-import { put } from "@vercel/blob";
+import { putStorageObject } from "./storage";
 import { eq, gt, lte } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { getDb } from "./db";
@@ -90,12 +90,8 @@ async function buildUrlMap(entries: Record<string, Uint8Array>, manifest: MediaI
         missing.push(item.url);
         continue;
       }
-      const blob = await put(`restored/${crypto.randomUUID()}.webp`, Buffer.from(bytes), {
-        access: "public",
-        contentType: "image/webp",
-        addRandomSuffix: false,
-      });
-      urlMap.set(item.url, blob.url);
+      const object = await putStorageObject(`restored/${crypto.randomUUID()}.webp`, Buffer.from(bytes), "image/webp");
+      urlMap.set(item.url, object.url);
     }
   }
 
