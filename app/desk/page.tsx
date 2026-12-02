@@ -102,7 +102,7 @@ async function Home({ searchParams }: { searchParams: Promise<Record<string, str
         {!health.ok ? <p className="text-sold">Something important needs attention. The public site may not work correctly.</p> : null}
       </section>
       {dash.sprint ? (
-        <Link href={`${deskPath}/review`} className="desk-choice border-sap" aria-label={`Finish naming and pricing ${dash.sprint} pieces`}>
+        <Link href={`${deskPath}/review`} className="desk-choice border-sap">
           <span className="display text-3xl">Finish naming &amp; pricing your pieces</span>
           <span className="desk-choice-note">
             {dash.sprint} {dash.sprint === 1 ? "piece needs" : "pieces need"} a real name, price, or size. Nothing is filled in for you.

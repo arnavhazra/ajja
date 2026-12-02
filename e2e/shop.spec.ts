@@ -254,6 +254,35 @@ test("owner can trash, restore, import, crop, reorder, and empty old trash", asy
   await sql`update products set status = 'published', deleted_at = null where slug = ${slug}`;
 });
 
+test("automatic encrypted backup restores through the guarded desk flow", async ({ page }) => {
+  test.slow();
+  test.skip(!process.env.E2E_BLOB_READ_WRITE_TOKEN, "Needs E2E_BLOB_READ_WRITE_TOKEN for backup storage coverage");
+  const sql = neon(process.env.DATABASE_URL ?? "");
+  await page.goto("/desk");
+  await page.getByLabel("Email").fill(adminEmail);
+  await page.getByLabel("Password").fill(adminPassword);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+
+  const cron = await page.request.get("/api/cron/publish", {
+    headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+  });
+  expect(cron.status()).toBe(200);
+  const cronBody = (await cron.json()) as { backup?: { ok?: boolean } };
+  expect(cronBody.backup?.ok).toBe(true);
+
+  const changedTitle = `${title} changed after backup`;
+  await sql`update products set title = ${changedTitle} where slug = ${slug}`;
+  await page.goto("/desk/files");
+  const restoreSection = page.locator("section").filter({ hasText: "Restore an automatic backup" });
+  await expect(restoreSection.getByLabel("Backup copy")).toBeVisible();
+  await restoreSection.getByLabel("Type RESTORE to confirm").fill("RESTORE");
+  await restoreSection.getByRole("button", { name: "Restore this copy" }).click();
+  await expect(restoreSection.getByRole("status")).toContainText("backup was restored", { timeout: 120_000 });
+  const [restored] = await sql`select title from products where slug = ${slug}`;
+  expect(restored.title).toBe(title);
+});
+
 test("pages stay accessible", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const path of ["/", "/category/all", "/policies", "/privacy", `/p/${slug}`]) {
@@ -269,31 +298,37 @@ test("pages stay accessible", async ({ page }) => {
   await page.getByLabel("Password").fill(adminPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
-  for (const [link, route, heading] of [
-    ["My pieces", "/pieces", "Pieces"],
-    ["Messages", "/messages", "Messages"],
+  // Every desk screen gets the same axe gate, including the senior-critical
+  // add/review/history/help flows rather than only the primary nav.
+  for (const [label, path, heading] of [
+    ["Today", "/desk", "Today"],
+    ["Add a piece", "/desk/add", "Add a piece"],
+    ["My pieces", "/desk/pieces", "Pieces"],
+    ["Messages", "/desk/messages", "Messages"],
+    ["More", "/desk/settings", "More"],
+    ["Groups", "/desk/groups", "Groups"],
+    ["Numbers", "/desk/insights", "Numbers"],
+    ["Files", "/desk/files", "Files"],
+    ["Home page", "/desk/home", "Home page"],
+    ["Poster", "/desk/poster", "Poster"],
+    ["Review", "/desk/review", "Finish naming & pricing"],
+    ["History", "/desk/history", "History"],
+    ["Account", "/desk/account", "Account"],
+    ["Help", "/desk/help", "Help"],
+    ["Printable help", "/desk/help/print", "megele.art desk, one page"],
   ] as const) {
-    await page.goto(`/desk${route}`);
-    await expect(page).toHaveURL(new RegExp(`${route}$`));
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations, link).toEqual([]);
+    expect(results.violations, label).toEqual([]);
   }
-  // Groups, Numbers, Files and the rest live under the More hub, not the primary nav.
-  // Hub link names are substring-matched because each carries an explanatory note.
-  for (const [hubLink, route, h1] of [
-    ["Groups", "/groups", "Groups"],
-    ["Numbers", "/insights", "Numbers"],
-    ["Files", "/files", "Files"],
-    ["Home page", "/home", "Home page"],
-    ["Account", "/account", "Account"],
-  ] as const) {
-    await page.goto(`/desk${route}`);
-    await expect(page).toHaveURL(new RegExp(`${route}$`));
-    await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
-    const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations, hubLink).toEqual([]);
-  }
+  const sql = neon(process.env.DATABASE_URL ?? "");
+  const [piece] = await sql`select id from products where slug = ${slug} limit 1`;
+  if (!piece) throw new Error("fixture piece missing");
+  await page.goto(`/desk/pieces/${piece.id}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Edit this piece" })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations, "Piece editor").toEqual([]);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   for (const width of [360, 768, 1280, 1920]) {
     await page.setViewportSize({ width, height: 900 });

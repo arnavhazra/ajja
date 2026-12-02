@@ -452,7 +452,7 @@
   border-radius: 0.6rem;
   background: var(--wall-sink);
   font-size: 1.25rem;
-  color: var(--tar-soft);
+  color: var(--tar);
 }
 
 .desk-thumb img {
@@ -471,22 +471,27 @@
 }
 
 .desk-pill[data-status="published"] {
-  border-color: transparent;
-  background: color-mix(in oklab, var(--ok) 16%, transparent);
+  border-color: color-mix(in oklab, var(--ok) 45%, transparent);
+  background: var(--wall);
   color: var(--ok);
 }
 
 .desk-pill[data-status="sold"] {
-  border-color: transparent;
-  background: color-mix(in oklab, var(--sold) 14%, transparent);
+  border-color: color-mix(in oklab, var(--sold) 45%, transparent);
+  background: var(--wall);
   color: var(--sold);
 }
 
 .desk-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 72rem;
   gap: 2rem;
   align-content: start;
+}
+
+.desk-page :where(.grid):not([class*="grid-cols-"]) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .desk-page h1 {

@@ -85,7 +85,7 @@ The home hero photograph is a priority `<Image>` shown whole on its plate. See `
 
 Desk screen **Bring in / Save a copy** (`app/desk/files/page.tsx`). **Save a copy** calls `GET /api/desk/backup`, downloads `ajja-backup.zip` (words plus photographs), and sets `lastBackupAt`.
 
-Cron is `GET /api/cron/publish`, daily (`0 13 * * *` in `vercel.json`). The request must send `Authorization: Bearer` plus `CRON_SECRET`. The job publishes scheduled pieces, deletes enquiries older than the retention setting (365 days unless that setting changes), and hard-deletes trash older than 30 days, including their Blob files.
+Cron is `GET /api/cron/publish`, daily (`0 13 * * *` in `vercel.json`). The request must send `Authorization: Bearer` plus `CRON_SECRET`. The job publishes scheduled pieces, deletes enquiries older than the retention setting (365 days unless that setting changes), hard-deletes trash older than 30 days including their Blob files, and stores a daily encrypted backup in Blob. Restore only from **Files → Restore an automatic backup** after typing `RESTORE`; the app first saves a fresh encrypted safety copy, then replaces catalog, messages, settings, and photo references. Password hashes and live sessions are never exported.
 
 ## Google Business Profile
 
