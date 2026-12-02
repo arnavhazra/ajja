@@ -34,6 +34,7 @@ function client() {
     region: process.env.AWS_REGION || "us-east-1",
     endpoint: endpoint(),
     forcePathStyle: true,
+    requestChecksumCalculation: "WHEN_REQUIRED",
   });
 }
 
