@@ -1,7 +1,7 @@
 "use client";
 
 import { put } from "@vercel/blob/client";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addPhotoToPiece, ingestUpload } from "@/lib/desk-actions/pieces-ingest";
 import { deskPath } from "@/lib/desk-path";
 import { UPLOAD_ATTEMPTS, UPLOAD_MAX_FILES, planUpload } from "@/lib/upload-plan";
@@ -30,71 +30,95 @@ export function PhotoUpload({ productId }: { productId?: string }) {
   const [error, setError] = useState("");
   const [grouped, setGrouped] = useState(false);
 
-  async function onChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
-    if (!files.length) return;
-    setError("");
-    if (files.length > UPLOAD_MAX_FILES) {
-      setError(`Pick ${UPLOAD_MAX_FILES} photos or fewer at a time.`);
-      return;
-    }
-    const rejected = files.map((file) => planUpload(file)).find((plan) => plan.mode === "rejected");
-    if (rejected?.mode === "rejected") {
-      setError(rejected.message);
-      return;
-    }
+  const inputRef = useRef<HTMLInputElement>(null);
+  const preHydrationChecked = useRef(false);
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 180_000 * files.length);
-    const ids: string[] = [];
-    try {
-      // Sequential — one photo at a time keeps retries and progress honest.
-      for (const [index, file] of files.entries()) {
-        for (let attempt = 1; attempt <= UPLOAD_ATTEMPTS; attempt += 1) {
-          try {
-            setStatus(`Uploading ${index + 1} of ${files.length}${attempt > 1 ? ` — try ${attempt}` : ""}…`);
-            const blob = await uploadOne(file, controller.signal);
-            if (productId) {
-              const saved = await addPhotoToPiece(productId, blob.url);
-              if (!saved.ok) throw new Error(saved.message);
-            } else if (grouped && ids.length > 0) {
-              const saved = await addPhotoToPiece(ids[0], blob.url);
-              if (!saved.ok) throw new Error(saved.message);
-            } else {
-              const saved = await ingestUpload(blob.url, file.name);
-              if (!saved.ok || !("id" in saved) || !saved.id) throw new Error(saved.message);
-              ids.push(saved.id);
-            }
-            break;
-          } catch (caught) {
-            if (attempt === UPLOAD_ATTEMPTS) {
-              throw caught instanceof Error ? caught : new Error(`${file.name} did not upload.`);
-            }
-            setStatus(`Try ${attempt + 1} of ${UPLOAD_ATTEMPTS} for ${file.name}…`);
-          }
-        }
-      }
-      if (productId) {
-        window.location.reload();
+  const processFiles = useCallback(
+    async (files: File[]) => {
+      if (!files.length) return;
+      setError("");
+      if (files.length > UPLOAD_MAX_FILES) {
+        setError(`Pick ${UPLOAD_MAX_FILES} photos or fewer at a time.`);
         return;
       }
-      setStatus("Done.");
-      if (ids.length === 1) {
-        window.location.assign(new URL(`${deskPath}/add?piece=${ids[0]}`, window.location.origin).toString());
-      } else {
-        window.location.assign(new URL(`${deskPath}/pieces?status=draft`, window.location.origin).toString());
+      const rejected = files.map((file) => planUpload(file)).find((plan) => plan.mode === "rejected");
+      if (rejected?.mode === "rejected") {
+        setError(rejected.message);
+        return;
       }
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The photo did not upload.");
-    } finally {
-      clearTimeout(timer);
-    }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 180_000 * files.length);
+      const ids: string[] = [];
+      try {
+        // Sequential — one photo at a time keeps retries and progress honest.
+        for (const [index, file] of files.entries()) {
+          for (let attempt = 1; attempt <= UPLOAD_ATTEMPTS; attempt += 1) {
+            try {
+              setStatus(`Uploading ${index + 1} of ${files.length}${attempt > 1 ? ` — try ${attempt}` : ""}…`);
+              const blob = await uploadOne(file, controller.signal);
+              if (productId) {
+                const saved = await addPhotoToPiece(productId, blob.url);
+                if (!saved.ok) throw new Error(saved.message);
+              } else if (grouped && ids.length > 0) {
+                const saved = await addPhotoToPiece(ids[0], blob.url);
+                if (!saved.ok) throw new Error(saved.message);
+              } else {
+                const saved = await ingestUpload(blob.url, file.name);
+                if (!saved.ok || !("id" in saved) || !saved.id) throw new Error(saved.message);
+                ids.push(saved.id);
+              }
+              break;
+            } catch (caught) {
+              if (attempt === UPLOAD_ATTEMPTS) {
+                throw caught instanceof Error ? caught : new Error(`${file.name} did not upload.`);
+              }
+              setStatus(`Try ${attempt + 1} of ${UPLOAD_ATTEMPTS} for ${file.name}…`);
+            }
+          }
+        }
+        if (productId) {
+          window.location.reload();
+          return;
+        }
+        setStatus("Done.");
+        if (ids.length === 1) {
+          window.location.assign(new URL(`${deskPath}/add?piece=${ids[0]}`, window.location.origin).toString());
+        } else {
+          window.location.assign(new URL(`${deskPath}/pieces?status=draft`, window.location.origin).toString());
+        }
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "The photo did not upload.");
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    [grouped, productId],
+  );
+
+  // A fast user can choose a file before React hydrates; the change event is
+  // already gone by then, but the input still holds the selection.
+  useEffect(() => {
+    if (preHydrationChecked.current) return;
+    preHydrationChecked.current = true;
+    const input = inputRef.current;
+    const files = Array.from(input?.files ?? []);
+    if (!files.length) return;
+    if (input) input.value = "";
+    void processFiles(files);
+  }, [processFiles]);
+
+  function onChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    void processFiles(files);
   }
 
   return (
     <div className="grid max-w-xl gap-3">
       <label className="upload-card">
         <input
+          ref={inputRef}
           className="upload-input"
           type="file"
           aria-label="Choose photos from this device"

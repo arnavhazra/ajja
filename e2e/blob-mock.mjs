@@ -58,7 +58,7 @@ const server = createServer(
       req.on("end", () => {
         const bytes = Buffer.concat(chunks);
         const contentType = req.headers["content-type"] ?? "application/octet-stream";
-        objects.set(pathname, { bytes, contentType });
+        objects.set(pathname, { bytes, contentType, uploadedAt: new Date() });
         const blobUrl = `${PUBLIC_ORIGIN}/${pathname}`;
         res.writeHead(200, { ...cors, "content-type": "application/json" });
         res.end(
@@ -88,6 +88,29 @@ const server = createServer(
         }
         res.writeHead(200, { ...cors, "content-type": "application/json" }).end("{}");
       });
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/" && url.searchParams.has("prefix")) {
+      const prefix = url.searchParams.get("prefix") ?? "";
+      const limit = Math.min(Number(url.searchParams.get("limit") ?? 1000), 1000);
+      const blobs = [...objects.entries()]
+        .filter(([pathname]) => pathname.startsWith(prefix))
+        .sort((a, b) => b[1].uploadedAt.getTime() - a[1].uploadedAt.getTime())
+        .slice(0, limit)
+        .map(([pathname, item]) => {
+          const blobUrl = `${PUBLIC_ORIGIN}/${pathname}`;
+          return {
+            url: blobUrl,
+            downloadUrl: blobUrl,
+            pathname,
+            size: item.bytes.length,
+            uploadedAt: item.uploadedAt.toISOString(),
+            etag: randomUUID(),
+          };
+        });
+      res.writeHead(200, { ...cors, "content-type": "application/json" });
+      res.end(JSON.stringify({ blobs, cursor: null, hasMore: false }));
       return;
     }
 

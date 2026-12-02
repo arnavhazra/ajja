@@ -15,8 +15,8 @@ export function PrintGate({ incompleteCount }: { incompleteCount: number }) {
         <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} />
         I understand, print anyway
       </label>
-      <span className={accepted ? "" : "pointer-events-none opacity-45"} aria-hidden={!accepted}>
-        <PrintButton />
+      <span className="w-fit">
+        <PrintButton disabled={!accepted} />
       </span>
     </div>
   );

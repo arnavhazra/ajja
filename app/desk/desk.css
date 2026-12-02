@@ -452,7 +452,7 @@
   border-radius: 0.6rem;
   background: var(--wall-sink);
   font-size: 1.25rem;
-  color: var(--tar-soft);
+  color: var(--tar);
 }
 
 .desk-thumb img {
