@@ -31,10 +31,11 @@ export function PhotoUpload({ productId }: { productId?: string }) {
   const [grouped, setGrouped] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const groupedInputRef = useRef<HTMLInputElement>(null);
   const preHydrationChecked = useRef(false);
 
   const processFiles = useCallback(
-    async (files: File[]) => {
+    async (files: File[], groupPhotos: boolean) => {
       if (!files.length) return;
       setError("");
       if (files.length > UPLOAD_MAX_FILES) {
@@ -60,7 +61,7 @@ export function PhotoUpload({ productId }: { productId?: string }) {
               if (productId) {
                 const saved = await addPhotoToPiece(productId, blob.url);
                 if (!saved.ok) throw new Error(saved.message);
-              } else if (grouped && ids.length > 0) {
+              } else if (groupPhotos && ids.length > 0) {
                 const saved = await addPhotoToPiece(ids[0], blob.url);
                 if (!saved.ok) throw new Error(saved.message);
               } else {
@@ -93,7 +94,7 @@ export function PhotoUpload({ productId }: { productId?: string }) {
         clearTimeout(timer);
       }
     },
-    [grouped, productId],
+    [productId],
   );
 
   // A fast user can choose a file before React hydrates; the change event is
@@ -105,13 +106,15 @@ export function PhotoUpload({ productId }: { productId?: string }) {
     const files = Array.from(input?.files ?? []);
     if (!files.length) return;
     if (input) input.value = "";
-    void processFiles(files);
+    const groupPhotos = groupedInputRef.current?.checked ?? grouped;
+    if (groupPhotos !== grouped) setGrouped(groupPhotos);
+    void processFiles(files, groupPhotos);
   }, [processFiles]);
 
   function onChange(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    void processFiles(files);
+    void processFiles(files, grouped);
   }
 
   return (
@@ -132,7 +135,7 @@ export function PhotoUpload({ productId }: { productId?: string }) {
         <details className="desk-note-box">
           <summary className="inline-flex min-h-11 cursor-pointer items-center">Adding several photos at once?</summary>
           <label className="flex min-h-11 items-center gap-2 text-sm text-tar-soft">
-            <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} />
+            <input ref={groupedInputRef} type="checkbox" defaultChecked={false} onChange={(e) => setGrouped(e.target.checked)} />
             Put all of these photos on one piece
           </label>
           <p>{grouped ? "One piece, several photos." : "One piece per photo."}</p>
