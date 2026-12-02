@@ -4,11 +4,11 @@
 const base = (process.argv[2] || process.env.SMOKE_BASE_URL || "https://megele.art").replace(/\/$/, "");
 const failures = [];
 
-async function fetchText(path) {
+async function fetchText(path, userAgent = "ajja-production-smoke/1.0") {
   const response = await fetch(base + path, {
     redirect: "follow",
     signal: AbortSignal.timeout(15_000),
-    headers: { "user-agent": "ajja-production-smoke/1.0" },
+    headers: { "user-agent": userAgent },
   });
   return { response, text: await response.text() };
 }
@@ -24,20 +24,24 @@ function check(name, condition, detail = "") {
 try {
   const home = await fetchText("/");
   check("home responds", home.response.status === 200, `status ${home.response.status}`);
-  const headEnd = home.text.toLowerCase().indexOf("</head>");
-  const head = headEnd >= 0 ? home.text.slice(0, headEnd) : "";
-  check("home head closes in initial HTML", headEnd >= 0);
-  check("home title in initial head", head.includes("<title>"));
-  check("home description in initial head", /name=["']description["']/.test(head));
-  check("home Open Graph title in initial head", /property=["']og:title["']/.test(head));
+  check("home public shell is cacheable", !/private|no-store/i.test(home.response.headers.get("cache-control") ?? ""), home.response.headers.get("cache-control") ?? "missing cache-control");
+  const botHome = await fetchText("/", "Twitterbot/1.0");
+  const headEnd = botHome.text.toLowerCase().indexOf("</head>");
+  const head = headEnd >= 0 ? botHome.text.slice(0, headEnd) : "";
+  check("home head closes for metadata bots", headEnd >= 0);
+  check("home title in initial bot head", head.includes("<title>"));
+  check("home description in initial bot head", /name=["']description["']/.test(head));
+  check("home Open Graph title in initial bot head", /property=["']og:title["']/.test(head));
 
   const category = await fetchText("/category/all");
   check("catalog responds", category.response.status === 200, `status ${category.response.status}`);
-  const categoryHeadEnd = category.text.toLowerCase().indexOf("</head>");
-  const categoryHead = categoryHeadEnd >= 0 ? category.text.slice(0, categoryHeadEnd) : "";
-  check("catalog title in initial head", categoryHead.includes("<title>"));
-  check("catalog description in initial head", /name=["']description["']/.test(categoryHead));
-  check("catalog Open Graph title in initial head", /property=["']og:title["']/.test(categoryHead));
+  check("catalog public shell is cacheable", !/private|no-store/i.test(category.response.headers.get("cache-control") ?? ""), category.response.headers.get("cache-control") ?? "missing cache-control");
+  const botCategory = await fetchText("/category/all", "Twitterbot/1.0");
+  const categoryHeadEnd = botCategory.text.toLowerCase().indexOf("</head>");
+  const categoryHead = categoryHeadEnd >= 0 ? botCategory.text.slice(0, categoryHeadEnd) : "";
+  check("catalog title in initial bot head", categoryHead.includes("<title>"));
+  check("catalog description in initial bot head", /name=["']description["']/.test(categoryHead));
+  check("catalog Open Graph title in initial bot head", /property=["']og:title["']/.test(categoryHead));
 
   const healthResponse = await fetch(base + "/api/health", {
     cache: "no-store",

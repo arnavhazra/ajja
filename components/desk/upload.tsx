@@ -109,7 +109,7 @@ export function PhotoUpload({ productId }: { productId?: string }) {
     const groupPhotos = groupedInputRef.current?.checked ?? grouped;
     if (groupPhotos !== grouped) setGrouped(groupPhotos);
     void processFiles(files, groupPhotos);
-  }, [processFiles]);
+  }, [processFiles, grouped]);
 
   function onChange(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
