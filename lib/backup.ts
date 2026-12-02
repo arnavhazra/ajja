@@ -31,6 +31,7 @@ function isAllowedBlobUrl(url: string): boolean {
       parsed.hostname === "blob.vercel-storage.com" ||
       parsed.hostname.endsWith(".public.blob.vercel-storage.com") ||
       parsed.hostname.endsWith(".blob.vercel-storage.com") ||
+      parsed.hostname.endsWith(".storage.c-13.us-east-1.aws.neon.tech") ||
       parsed.hostname === "trap.invalid"
     );
   } catch {

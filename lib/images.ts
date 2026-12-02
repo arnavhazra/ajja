@@ -1,7 +1,8 @@
 import "server-only";
 
-import { put } from "@vercel/blob";
+import { randomUUID } from "node:crypto";
 import sharp from "sharp";
+import { isStorageUrl, putStorageObject } from "./storage";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 
@@ -22,7 +23,7 @@ function sniffImage(buffer: Buffer) {
 
 export function assertBlobUrl(url: string) {
   const parsed = new URL(url);
-  if (!parsed.hostname.endsWith(".public.blob.vercel-storage.com")) {
+  if (!isStorageUrl(url)) {
     throw new Error("That photo is not from this shop.");
   }
   return parsed;
@@ -48,10 +49,8 @@ async function optimizeImage(buffer: Buffer) {
 
 export async function storeImage(bytes: Buffer, name: string) {
   const image = await optimizeImage(bytes);
-  const blob = await put(name, image.webp, {
-    access: "public",
-    contentType: "image/webp",
-    addRandomSuffix: true,
-  });
-  return { ...image, url: blob.url };
+  const base = name.replace(/\.webp$/i, "").replace(/[^a-zA-Z0-9/_-]/g, "") || "pieces/photo";
+  const key = `${base}-${randomUUID()}.webp`;
+  const object = await putStorageObject(key, image.webp, "image/webp");
+  return { ...image, url: object.url };
 }

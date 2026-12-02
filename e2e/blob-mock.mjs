@@ -114,6 +114,19 @@ const server = createServer(
       return;
     }
 
+    if (req.method === "PUT" && url.pathname !== "/") {
+      const pathname = url.pathname.slice(1);
+      const chunks = [];
+      req.on("data", (chunk) => chunks.push(chunk));
+      req.on("end", () => {
+        const bytes = Buffer.concat(chunks);
+        objects.set(pathname, { bytes, contentType: req.headers["content-type"] ?? "application/octet-stream", uploadedAt: new Date() });
+        res.writeHead(200, { ...cors, "content-type": "application/json" });
+        res.end(JSON.stringify({ url: `${PUBLIC_ORIGIN}/${pathname}` }));
+      });
+      return;
+    }
+
     if ((req.method === "GET" || req.method === "HEAD") && objects.has(url.pathname.slice(1))) {
       const item = objects.get(url.pathname.slice(1));
       res.writeHead(200, {

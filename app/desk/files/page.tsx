@@ -5,7 +5,7 @@ import { BackupCheck } from "@/components/desk/backup-check";
 import { ImportFile } from "@/components/desk/import-file";
 import { RestoreBackup } from "@/components/desk/restore-backup";
 import { requireDesk } from "@/lib/desk-data";
-import { list } from "@vercel/blob";
+import { listStorageObjects } from "@/lib/storage";
 import { getSettings } from "@/lib/public-data";
 
 export default function FilesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -22,10 +22,10 @@ async function Files({ searchParams }: { searchParams: Promise<Record<string, st
   const settings = await getSettings();
   let backupBlobs: { pathname: string; uploadedAt: string; size: number }[] = [];
   try {
-    const blobs = await list({ prefix: "backups/ajja-", limit: 30 });
-    backupBlobs = blobs.blobs
-      .filter((blob) => blob.pathname.endsWith(".zip.enc"))
-      .map((blob) => ({ pathname: blob.pathname, uploadedAt: blob.uploadedAt.toISOString(), size: blob.size }));
+    const objects = await listStorageObjects("backups/ajja-", process.env.NEON_BACKUP_BUCKET || "ajja-backups", 30);
+    backupBlobs = objects
+      .filter((object) => object.key.endsWith(".zip.enc"))
+      .map((object) => ({ pathname: object.key, uploadedAt: object.uploadedAt.toISOString(), size: object.size }));
   } catch {
     backupBlobs = [];
   }

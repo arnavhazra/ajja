@@ -3,7 +3,7 @@
 // HARD COST RULE: at most ONE generation per photo, ever — see generate().
 // Usage: pnpm exec tsx scripts/enhance-images.mjs [--build] [--limit N] [--pieces id,id] [--sample dir]
 import { neon } from "@neondatabase/serverless";
-import { put } from "@vercel/blob";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import sharp from "sharp";
 import { mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import path from "node:path";
@@ -37,6 +37,9 @@ const SAMPLE_DIR = arg("sample"); // save before/after pairs for review
 const BUILD = process.argv.includes("--build");
 
 const sql = neon(process.env.DATABASE_URL);
+const s3 = new S3Client({ region: process.env.AWS_REGION || "us-east-1", endpoint: process.env.AWS_ENDPOINT_URL_S3, forcePathStyle: true });
+const mediaBucket = process.env.NEON_MEDIA_BUCKET || "ajja-media";
+const mediaUrl = (key) => `${process.env.AWS_ENDPOINT_URL_S3.replace(/\/$/, "")}/${mediaBucket}/${key.split("/").map(encodeURIComponent).join("/")}`;
 
 const kindOf = enhanceKind;
 
@@ -146,7 +149,9 @@ async function run() {
       const qa = await qaCheck(srcBytes, outBytes);
       console.log(`  qa: aspectDrift=${qa.aspectDrift} meanDiff=${qa.meanDiff} ${qa.pass ? "ok" : "REVIEW"}`);
       const stored = await optimize(outBytes);
-      const blob = await put(`pieces/enhanced-${entry.photoId}.webp`, stored.webp, { access: "public", contentType: "image/webp" });
+      const key = `pieces/enhanced-${entry.photoId}.webp`;
+      await s3.send(new PutObjectCommand({ Bucket: mediaBucket, Key: key, Body: stored.webp, ContentType: "image/webp", CacheControl: "public, max-age=31536000, immutable" }));
+      const blob = { url: mediaUrl(key) };
 
       // New photo version; original row untouched, pairing recorded on the product.
       const [imageRow] = await sql`select coalesce(max(sort_order), 0) + 1 as n from product_images where product_id = ${entry.pieceId}`;

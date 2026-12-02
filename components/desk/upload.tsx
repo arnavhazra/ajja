@@ -1,6 +1,5 @@
 "use client";
 
-import { put } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addPhotoToPiece, ingestUpload } from "@/lib/desk-actions/pieces-ingest";
 import { deskPath } from "@/lib/desk-path";
@@ -14,15 +13,15 @@ async function uploadOne(file: File, signal: AbortSignal) {
     signal,
   });
   if (!tokenResponse.ok) throw new Error("Please sign in again.");
-  const tokenBody = (await tokenResponse.json()) as { token: string; pathname: string; type: string };
-  // No onUploadProgress: it switches the client to streaming fetch (duplex),
-  // which only works over HTTP/2 and silently stalls on plain HTTP/1 dev.
-  return put(tokenBody.pathname, file, {
-    access: "public",
-    token: tokenBody.token,
-    contentType: tokenBody.type || file.type || "image/jpeg",
-    abortSignal: signal,
+  const tokenBody = (await tokenResponse.json()) as { uploadUrl: string; publicUrl: string; type: string };
+  const uploadResponse = await fetch(tokenBody.uploadUrl, {
+    method: "PUT",
+    headers: { "content-type": tokenBody.type || file.type || "image/jpeg" },
+    body: file,
+    signal,
   });
+  if (!uploadResponse.ok) throw new Error("The photo did not upload.");
+  return { url: tokenBody.publicUrl };
 }
 
 export function PhotoUpload({ productId }: { productId?: string }) {

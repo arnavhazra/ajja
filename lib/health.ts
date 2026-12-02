@@ -1,6 +1,6 @@
 import "server-only";
 
-import { list } from "@vercel/blob";
+import { listStorageObjects } from "./storage";
 import { sql } from "drizzle-orm";
 import { getDb } from "./db";
 import { getSettings } from "./public-data";
@@ -25,9 +25,9 @@ export async function checkSiteHealth(): Promise<SiteHealth> {
   }
 
   let storage: SiteHealth["checks"]["storage"] = "not_configured";
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
+  if (process.env.AWS_ENDPOINT_URL_S3 || process.env.E2E_BLOB_API_URL) {
     try {
-      await list({ limit: 1 });
+      await listStorageObjects("", process.env.NEON_MEDIA_BUCKET || "ajja-media", 1);
       storage = "ok";
     } catch {
       storage = "down";

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { del, list, put } from "@vercel/blob";
+import { listStorageObjects, putStorageObject, deleteStorageObjectByUrl } from "./storage";
 import { revalidateTag } from "next/cache";
 import { buildBackupZip, encryptBackup } from "./backup";
 import { getDb } from "./db";
@@ -39,7 +39,7 @@ async function writeBackupSettings(patch: Record<string, unknown>) {
  */
 export async function runScheduledBackup() {
   const secret = process.env.SESSION_SECRET;
-  if (!secret || !process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!secret) {
     const message = "Backup storage is not configured.";
     await writeBackupSettings({ lastBackupError: message });
     await alertBackupFailure(message);
@@ -49,18 +49,14 @@ export async function runScheduledBackup() {
     const { zipped, createdAt } = await buildBackupZip({ includeMedia: true });
     const encrypted = encryptBackup(zipped, secret);
     const pathname = `backups/ajja-${createdAt.replace(/[:.]/g, "-")}.zip.enc`;
-    await put(pathname, encrypted, {
-      access: "public",
-      contentType: "application/octet-stream",
-      addRandomSuffix: false,
-    });
+    await putStorageObject(pathname, encrypted, "application/octet-stream", process.env.NEON_BACKUP_BUCKET || "ajja-backups");
 
-    const existing = await list({ prefix: "backups/ajja-", limit: 1000 });
-    const old = existing.blobs
-      .filter((blob) => blob.pathname.endsWith(".zip.enc"))
+    const existing = await listStorageObjects("backups/ajja-", process.env.NEON_BACKUP_BUCKET || "ajja-backups", 1000);
+    const old = existing
+      .filter((object) => object.key.endsWith(".zip.enc"))
       .sort((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime())
       .slice(14);
-    await Promise.allSettled(old.map((blob) => del(blob.url)));
+    await Promise.allSettled(old.map((object) => deleteStorageObjectByUrl(object.url, process.env.NEON_BACKUP_BUCKET || "ajja-backups")));
 
     await writeBackupSettings({
       lastBackupAt: createdAt,

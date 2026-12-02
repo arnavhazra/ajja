@@ -1,7 +1,7 @@
 "use server";
 
 import { createHash, randomUUID } from "node:crypto";
-import { del } from "@vercel/blob";
+import { deleteStorageObjectByUrl } from "../storage";
 import { eq } from "drizzle-orm";
 import { getDb } from "../db";
 import { productImages, products } from "../db/schema";
@@ -19,11 +19,11 @@ export async function ingestUpload(url: string, filename: string) {
     const hash = createHash("sha256").update(bytes).digest("hex");
     const existing = await getDb().select({ id: products.id }).from(products).where(eq(products.sourceHash, hash)).limit(1);
     if (existing.length) {
-      await del(url).catch(() => undefined);
+      await deleteStorageObjectByUrl(url);
       return { ok: false as const, message: "That photograph is already in the desk." };
     }
     const image = await storeImage(bytes, "pieces/photo.webp");
-    await del(url).catch(() => undefined);
+    await deleteStorageObjectByUrl(url);
     const id = randomUUID();
     const db = getDb();
     await db.insert(products).values({
@@ -61,7 +61,7 @@ export async function addPhotoToPiece(productId: string, url: string) {
     const response = await fetch(url);
     const bytes = Buffer.from(await response.arrayBuffer());
     const image = await storeImage(bytes, "pieces/photo.webp");
-    await del(url).catch(() => undefined);
+    await deleteStorageObjectByUrl(url);
     const undoId = await snapshot(productId, "Added a photo", session.email);
     const current = await db.select().from(productImages).where(eq(productImages.productId, productId));
     await db
