@@ -471,14 +471,14 @@
 }
 
 .desk-pill[data-status="published"] {
-  border-color: transparent;
-  background: color-mix(in oklab, var(--ok) 16%, transparent);
+  border-color: color-mix(in oklab, var(--ok) 45%, transparent);
+  background: var(--wall);
   color: var(--ok);
 }
 
 .desk-pill[data-status="sold"] {
-  border-color: transparent;
-  background: color-mix(in oklab, var(--sold) 14%, transparent);
+  border-color: color-mix(in oklab, var(--sold) 45%, transparent);
+  background: var(--wall);
   color: var(--sold);
 }
 
