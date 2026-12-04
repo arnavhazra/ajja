@@ -2,6 +2,8 @@
 
 A direct-enquiry catalogue and private studio desk for a family art and woodwork studio in Collegeville, Pennsylvania. The public site presents real one-of-a-kind pieces; it intentionally has no cart or online payment flow.
 
+![megele.art catalogue](docs/assets/hero.png)
+
 ## Stack
 
 - Next.js 16, React, TypeScript strict, Tailwind CSS 4
@@ -39,7 +41,7 @@ The desk lives at `/desk`. Authentication is checked inside server actions and A
 
 ## Browser tests
 
-`pnpm test:e2e` requires an isolated database and never falls back to production companions. Put fixture values in gitignored `.env.e2e`; see `HANDOFF.md` for the full TLS/blob-mock setup. Required names are documented in `.env.example`.
+`pnpm test:e2e` requires an isolated database and never falls back to production companions. Put isolated test values in gitignored `.env.e2e`; see `HANDOFF.md` for the full TLS/blob-mock setup. Required names are documented in `.env.example`.
 
 ## Operational notes
 
